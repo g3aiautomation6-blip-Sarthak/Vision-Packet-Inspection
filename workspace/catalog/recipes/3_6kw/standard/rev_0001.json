@@ -1,0 +1,68 @@
+{
+ "product_id": "3_6kw",
+ "variant_id": "standard",
+ "revision": 1,
+ "status": "pending_verification",
+ "change_type": "new_product",
+ "note": "",
+ "based_on": null,
+ "packets": [
+  {
+   "slot": "1",
+   "packet_type_id": "p1_3_6kw",
+   "class_name": "P1_3.6kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "2",
+   "packet_type_id": "p2_3_6kw",
+   "class_name": "P2_3.6kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "3",
+   "packet_type_id": "p3_3_6kw",
+   "class_name": "P3_3.6kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "4",
+   "packet_type_id": "p4_3_6kw",
+   "class_name": "P4_3.6kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "5",
+   "packet_type_id": "p5_3_6kw",
+   "class_name": "P5_3.6kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "6",
+   "packet_type_id": "p6_3_6kw",
+   "class_name": "P6_3.6kw",
+   "expected_qty": 1
+  }
+ ],
+ "rules": {
+  "min_confidence": 0.3,
+  "fail_on_unexpected": true,
+  "auto_finish_s": 30
+ },
+ "created_at": "2026-10-12T13:57:21",
+ "created_by": "SM 464",
+ "history": [
+  {
+   "at": "2026-10-12T13:57:21",
+   "to": "draft"
+  },
+  {
+   "at": "2026-10-13T10:22:48",
+   "by": "SM 464",
+   "from": "draft",
+   "to": "pending_verification"
+  }
+ ],
+ "verification": null,
+ "updated_at": "2026-10-13T10:22:43"
+}

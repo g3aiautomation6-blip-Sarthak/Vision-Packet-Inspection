@@ -1,0 +1,131 @@
+{
+ "id": "3_6kw",
+ "name": "3.6kw",
+ "code": "3_6kw",
+ "description": "",
+ "created_at": "2026-10-12T13:45:18",
+ "variants": [
+  {
+   "id": "standard",
+   "name": "packets",
+   "code": "standard",
+   "description": "",
+   "created_at": "2026-10-12T13:45:18",
+   "inspection_assignment": {
+    "engine": "platform",
+    "model_id": "model_v019_882cd6",
+    "revision": null,
+    "assigned_by": "SM 464",
+    "assigned_at": "2026-10-31T18:21:34",
+    "reason": "2026-10-31 user request: YOLO11s + P2/P3 specialist, inspection engine v2. Rollback: redeploy model_v009_f9231d",
+    "deployment": {
+     "model_id": "model_v019_882cd6",
+     "model_name": "3.6kW YOLO11s six-class (Kaggle 2026-10-31)",
+     "model_version": 19,
+     "md5": "4e657d94b15c2f583bde56c29d041cbb",
+     "task_type": "detection",
+     "classes": [
+      "P1_3.6kw",
+      "P2_3.6kw",
+      "P3_3.6kw",
+      "P4_3.6kw",
+      "P5_3.6kw",
+      "P6_3.6kw"
+     ],
+     "weights": "models\\model_v019_882cd6\\weights.pt",
+     "adapter": "ultralytics_detect",
+     "inference": {
+      "device": "cpu",
+      "imgsz": 640,
+      "nms_iou": 0.5,
+      "agnostic_nms": true,
+      "min_conf": 0.25
+     },
+     "verification": {
+      "mode": "YOLO only",
+      "version": null
+     },
+     "specialist_id": "spec_20261013_111154_6e8124",
+     "recipe_revision_at_deploy": 4
+    }
+   },
+   "inspection_assignment_history": [
+    {
+     "at": "2026-10-15T11:54:46",
+     "by": "SM 464",
+     "from": null,
+     "to": {
+      "engine": "poc2",
+      "model_id": null,
+      "revision": 1
+     },
+     "reason": "import"
+    },
+    {
+     "at": "2026-10-17T09:36:35",
+     "by": "SM 464",
+     "from": {
+      "engine": "poc2",
+      "model_id": null,
+      "revision": 1
+     },
+     "to": null,
+     "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+    },
+    {
+     "at": "2026-10-31T18:21:34",
+     "by": "SM 464",
+     "from": null,
+     "to": {
+      "engine": "platform",
+      "model_id": "model_v019_882cd6",
+      "revision": null
+     },
+     "reason": "2026-10-31 user request: YOLO11s + P2/P3 specialist, inspection engine v2. Rollback: redeploy model_v009_f9231d"
+    }
+   ]
+  }
+ ],
+ "deleted_variants": [
+  {
+   "id": "1",
+   "name": "Packet 1",
+   "at": "2026-10-15T10:07:51",
+   "by": "SM 464",
+   "reason": "na",
+   "recipes_archived_to": null
+  },
+  {
+   "id": "2",
+   "name": "packet 2",
+   "at": "2026-10-15T10:12:16",
+   "by": "SM 464",
+   "reason": "na",
+   "recipes_archived_to": null
+  },
+  {
+   "id": "3",
+   "name": "packet 3",
+   "at": "2026-10-15T10:12:21",
+   "by": "SM 464",
+   "reason": "na",
+   "recipes_archived_to": null
+  },
+  {
+   "id": "4",
+   "name": "packet 4",
+   "at": "2026-10-15T10:12:28",
+   "by": "SM 464",
+   "reason": "na",
+   "recipes_archived_to": null
+  },
+  {
+   "id": "5",
+   "name": "packet 5",
+   "at": "2026-10-15T10:12:33",
+   "by": "SM 464",
+   "reason": "na",
+   "recipes_archived_to": null
+  }
+ ]
+}

@@ -1,0 +1,1480 @@
+{
+ "packet_types": [
+  {
+   "id": "p1_5_4kw",
+   "code": "P1",
+   "name": "Packet P1 (5.4 kW)",
+   "class_name": "P1_5.4kw",
+   "description": "POC2 P1_54_10KW in product 5.4kW",
+   "created_at": "2026-10-15T10:13:36",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:36",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P1_54_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P1_54_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p2_5_4kw",
+   "code": "P2",
+   "name": "Packet P2 (5.4 kW)",
+   "class_name": "P2_5.4kw",
+   "description": "POC2 P2_36_54KW in product 5.4kW",
+   "created_at": "2026-10-15T10:13:36",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:36",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P2_36_54KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P2_36_54KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p3_5_4kw",
+   "code": "P3",
+   "name": "Packet P3 (5.4 kW)",
+   "class_name": "P3_5.4kw",
+   "description": "POC2 P3_36_54KW in product 5.4kW",
+   "created_at": "2026-10-15T10:13:36",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:36",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P3_36_54KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P3_36_54KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p4_5_4kw",
+   "code": "P4",
+   "name": "Packet P4 (5.4 kW)",
+   "class_name": "P4_5.4kw",
+   "description": "POC2 P4_54_10KW in product 5.4kW",
+   "created_at": "2026-10-15T10:13:36",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:36",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P4_54_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P4_54_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p5_5_4kw",
+   "code": "P5",
+   "name": "Packet P5 (5.4 kW)",
+   "class_name": "P5_5.4kw",
+   "description": "POC2 P5_SHARED in product 5.4kW",
+   "created_at": "2026-10-15T10:13:36",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:36",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P5_SHARED"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P5_SHARED",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p6_5_4kw",
+   "code": "P6",
+   "name": "Packet P6 (5.4 kW)",
+   "class_name": "P6_5.4kw",
+   "description": "POC2 P6_SHARED in product 5.4kW",
+   "created_at": "2026-10-15T10:13:36",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:36",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P6_SHARED"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P6_SHARED",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    }
+   ],
+   "placement_history": [
+    {
+     "from": {
+      "placement": null,
+      "placement_min_conf": null,
+      "placement_min_frames": null
+     },
+     "to": {
+      "placement": "hidden_after_placement",
+      "placement_min_conf": null,
+      "placement_min_frames": null
+     },
+     "reason": "POC2 p6.classes (P6_SHARED): placed inside the product, then hidden",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    }
+   ],
+   "placement": "hidden_after_placement",
+   "placement_min_conf": null,
+   "placement_min_frames": null,
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p7_5_4kw",
+   "code": "P7",
+   "name": "Packet P7 (5.4 kW)",
+   "class_name": "P7_5.4kw",
+   "description": "POC2 P7_54_10KW in product 5.4kW",
+   "created_at": "2026-10-15T10:13:36",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:36",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P7_54_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P7_54_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p1_10kw",
+   "code": "P1",
+   "name": "Packet P1 (10 kW)",
+   "class_name": "P1_10kw",
+   "description": "POC2 P1_54_10KW in product 10kW",
+   "created_at": "2026-10-15T10:13:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:37",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P1_54_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P1_54_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p2_10kw",
+   "code": "P2",
+   "name": "Packet P2 (10 kW)",
+   "class_name": "P2_10kw",
+   "description": "POC2 P2_10KW in product 10kW",
+   "created_at": "2026-10-15T10:13:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:37",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P2_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P2_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p3_10kw",
+   "code": "P3",
+   "name": "Packet P3 (10 kW)",
+   "class_name": "P3_10kw",
+   "description": "POC2 P3_10KW in product 10kW",
+   "created_at": "2026-10-15T10:13:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:37",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P3_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P3_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p4_10kw",
+   "code": "P4",
+   "name": "Packet P4 (10 kW)",
+   "class_name": "P4_10kw",
+   "description": "POC2 P4_54_10KW in product 10kW",
+   "created_at": "2026-10-15T10:13:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:37",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P4_54_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P4_54_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p5_10kw",
+   "code": "P5",
+   "name": "Packet P5 (10 kW)",
+   "class_name": "P5_10kw",
+   "description": "POC2 P5_SHARED in product 10kW",
+   "created_at": "2026-10-15T10:13:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:37",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P5_SHARED"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P5_SHARED",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p6_10kw",
+   "code": "P6",
+   "name": "Packet P6 (10 kW)",
+   "class_name": "P6_10kw",
+   "description": "POC2 P6_SHARED in product 10kW",
+   "created_at": "2026-10-15T10:13:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:37",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P6_SHARED"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P6_SHARED",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "placement_history": [
+    {
+     "from": {
+      "placement": null,
+      "placement_min_conf": null,
+      "placement_min_frames": null
+     },
+     "to": {
+      "placement": "hidden_after_placement",
+      "placement_min_conf": null,
+      "placement_min_frames": null
+     },
+     "reason": "POC2 p6.classes (P6_SHARED): placed inside the product, then hidden",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "placement": "hidden_after_placement",
+   "placement_min_conf": null,
+   "placement_min_frames": null,
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p7_10kw",
+   "code": "P7",
+   "name": "Packet P7 (10 kW)",
+   "class_name": "P7_10kw",
+   "description": "POC2 P7_54_10KW in product 10kW",
+   "created_at": "2026-10-15T10:13:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:37",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P7_54_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P7_54_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "p8_10kw",
+   "code": "P8",
+   "name": "Packet P8 (10 kW)",
+   "class_name": "P8_10kw",
+   "description": "POC2 P8_10KW in product 10kW",
+   "created_at": "2026-10-15T10:13:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-15T10:13:37",
+     "history": []
+    }
+   ],
+   "engine_classes": {
+    "poc2": "P8_10KW"
+   },
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P8_10KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:37"
+    }
+   ],
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "id": "1_0_1kw",
+   "code": "1",
+   "name": "1",
+   "class_name": "1_0_1kw",
+   "description": "",
+   "product_id": "0_1kw",
+   "created_at": "2026-10-17T10:25:12",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-17T10:25:12",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-10-17T10:26:21",
+   "deleted_by": "SM 464",
+   "reason": "NA"
+  },
+  {
+   "id": "packet_1_0_1kw",
+   "code": "Packet 1",
+   "name": "Packet 1",
+   "class_name": "PACKET_1_0_1kw",
+   "description": "",
+   "product_id": "0_1kw",
+   "created_at": "2026-10-17T10:10:36",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-17T10:10:36",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-10-17T10:26:26",
+   "deleted_by": "SM 464",
+   "reason": "NA"
+  },
+  {
+   "id": "p4_10kw_2",
+   "code": "p4",
+   "name": "p4",
+   "class_name": "P4_10kw_2",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-22T15:11:00",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-22T15:11:00",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-10-23T15:58:01",
+   "deleted_by": "SM 464",
+   "reason": "na"
+  },
+  {
+   "id": "p3_pcb",
+   "code": "p3",
+   "name": "p3",
+   "class_name": "P3_pcb",
+   "description": "",
+   "product_id": "pcb",
+   "created_at": "2026-10-21T12:13:56",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-21T12:13:56",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-10-23T15:59:48",
+   "deleted_by": "SM 464",
+   "reason": "na"
+  },
+  {
+   "id": "p_1_2kw",
+   "code": "P-1",
+   "name": "P-1",
+   "class_name": "P_1_2kw",
+   "description": "",
+   "product_id": "2kw",
+   "created_at": "2026-10-26T10:42:39",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-26T10:42:39",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-10-26T10:42:57",
+   "deleted_by": "SM 464",
+   "reason": "na"
+  },
+  {
+   "id": "p1_10kw_2",
+   "code": "p1",
+   "name": "p1",
+   "class_name": "P1_10kw_2",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-21T12:29:34",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-21T12:29:34",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:04",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "id": "p2_10kw_2",
+   "code": "p2",
+   "name": "p2",
+   "class_name": "P2_10kw_2",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-21T12:29:41",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-21T12:29:41",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:06",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "id": "p3_10kw_2",
+   "code": "P3",
+   "name": "P3",
+   "class_name": "P3_10kw_2",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-21T12:29:49",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-21T12:29:49",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:08",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "id": "p4_10kw_3",
+   "code": "p4",
+   "name": "p4",
+   "class_name": "P4_10kw_3",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-23T15:58:08",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T15:58:08",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:11",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "id": "p5_10kw_2",
+   "code": "p5",
+   "name": "p5",
+   "class_name": "P5_10kw_2",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-23T15:58:14",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T15:58:14",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:13",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "id": "p6_10kw_2",
+   "code": "p6",
+   "name": "p6",
+   "class_name": "P6_10kw_2",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-23T15:58:20",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T15:58:20",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:15",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "id": "p7_10kw_2",
+   "code": "p7",
+   "name": "p7",
+   "class_name": "P7_10kw_2",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-23T15:58:27",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T15:58:27",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:18",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "id": "p8_10kw_2",
+   "code": "p8",
+   "name": "p8",
+   "class_name": "P8_10kw_2",
+   "description": "",
+   "product_id": "10kw",
+   "created_at": "2026-10-23T15:58:33",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T15:58:33",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:21",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "id": "p4_pcb",
+   "code": "p4",
+   "name": "p4",
+   "class_name": "P4_pcb",
+   "description": "",
+   "product_id": "pcb",
+   "created_at": "2026-10-23T16:00:01",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T16:00:01",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:30",
+   "deleted_by": "SM 464",
+   "reason": "product pcb deleted: ."
+  },
+  {
+   "id": "p5_pcb",
+   "code": "p5",
+   "name": "p5",
+   "class_name": "P5_pcb",
+   "description": "",
+   "product_id": "pcb",
+   "created_at": "2026-10-23T16:00:07",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T16:00:07",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:32",
+   "deleted_by": "SM 464",
+   "reason": "product pcb deleted: ."
+  },
+  {
+   "id": "p6_pcb",
+   "code": "p6",
+   "name": "p6",
+   "class_name": "P6_pcb",
+   "description": "",
+   "product_id": "pcb",
+   "created_at": "2026-10-23T16:00:13",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T16:00:13",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:34",
+   "deleted_by": "SM 464",
+   "reason": "product pcb deleted: ."
+  },
+  {
+   "id": "p7_pcb",
+   "code": "p7",
+   "name": "p7",
+   "class_name": "P7_pcb",
+   "description": "",
+   "product_id": "pcb",
+   "created_at": "2026-10-23T16:00:18",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T16:00:18",
+     "history": []
+    }
+   ],
+   "deleted_at": "2026-11-02T10:29:35",
+   "deleted_by": "SM 464",
+   "reason": "product pcb deleted: ."
+  }
+ ],
+ "classes": [
+  {
+   "name": "PACKET_1",
+   "kind": "packet",
+   "description": "registered by YOLO import from dataset_v2",
+   "packet_type_id": null,
+   "created_at": "2026-10-13T16:32:49",
+   "deleted_at": "2026-10-14T11:21:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup of 3.6kw / packets: keep only P1-P6_3.6kw in 3.6kw/packets; remove unannotated and PACKET_* data (user confirmed, incl. untagged YOLO import)"
+  },
+  {
+   "name": "PACKET_2",
+   "kind": "packet",
+   "description": "registered by YOLO import from dataset_v2",
+   "packet_type_id": null,
+   "created_at": "2026-10-13T16:32:49",
+   "deleted_at": "2026-10-14T11:21:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup of 3.6kw / packets: keep only P1-P6_3.6kw in 3.6kw/packets; remove unannotated and PACKET_* data (user confirmed, incl. untagged YOLO import)"
+  },
+  {
+   "name": "PACKET_3",
+   "kind": "packet",
+   "description": "registered by YOLO import from dataset_v2",
+   "packet_type_id": null,
+   "created_at": "2026-10-13T16:32:49",
+   "deleted_at": "2026-10-14T11:21:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup of 3.6kw / packets: keep only P1-P6_3.6kw in 3.6kw/packets; remove unannotated and PACKET_* data (user confirmed, incl. untagged YOLO import)"
+  },
+  {
+   "name": "PACKET_4",
+   "kind": "packet",
+   "description": "registered by YOLO import from dataset_v2",
+   "packet_type_id": null,
+   "created_at": "2026-10-13T16:32:49",
+   "deleted_at": "2026-10-14T11:21:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup of 3.6kw / packets: keep only P1-P6_3.6kw in 3.6kw/packets; remove unannotated and PACKET_* data (user confirmed, incl. untagged YOLO import)"
+  },
+  {
+   "name": "PACKET_5",
+   "kind": "packet",
+   "description": "registered by YOLO import from dataset_v2",
+   "packet_type_id": null,
+   "created_at": "2026-10-13T16:32:49",
+   "deleted_at": "2026-10-14T11:21:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup of 3.6kw / packets: keep only P1-P6_3.6kw in 3.6kw/packets; remove unannotated and PACKET_* data (user confirmed, incl. untagged YOLO import)"
+  },
+  {
+   "name": "PACKET_6",
+   "kind": "packet",
+   "description": "registered by YOLO import from dataset_v2",
+   "packet_type_id": null,
+   "created_at": "2026-10-13T16:32:49",
+   "deleted_at": "2026-10-14T11:21:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup of 3.6kw / packets: keep only P1-P6_3.6kw in 3.6kw/packets; remove unannotated and PACKET_* data (user confirmed, incl. untagged YOLO import)"
+  },
+  {
+   "name": "P1_5.4kw",
+   "kind": "packet",
+   "description": "packet type P1 Packet P1 (5.4 kW)",
+   "packet_type_id": "p1_5_4kw",
+   "created_at": "2026-10-15T10:13:36",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P2_5.4kw",
+   "kind": "packet",
+   "description": "packet type P2 Packet P2 (5.4 kW)",
+   "packet_type_id": "p2_5_4kw",
+   "created_at": "2026-10-15T10:13:36",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P3_5.4kw",
+   "kind": "packet",
+   "description": "packet type P3 Packet P3 (5.4 kW)",
+   "packet_type_id": "p3_5_4kw",
+   "created_at": "2026-10-15T10:13:36",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P4_5.4kw",
+   "kind": "packet",
+   "description": "packet type P4 Packet P4 (5.4 kW)",
+   "packet_type_id": "p4_5_4kw",
+   "created_at": "2026-10-15T10:13:36",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P5_5.4kw",
+   "kind": "packet",
+   "description": "packet type P5 Packet P5 (5.4 kW)",
+   "packet_type_id": "p5_5_4kw",
+   "created_at": "2026-10-15T10:13:36",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P6_5.4kw",
+   "kind": "packet",
+   "description": "packet type P6 Packet P6 (5.4 kW)",
+   "packet_type_id": "p6_5_4kw",
+   "created_at": "2026-10-15T10:13:36",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P7_5.4kw",
+   "kind": "packet",
+   "description": "packet type P7 Packet P7 (5.4 kW)",
+   "packet_type_id": "p7_5_4kw",
+   "created_at": "2026-10-15T10:13:36",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P1_10kw",
+   "kind": "packet",
+   "description": "packet type P1 Packet P1 (10 kW)",
+   "packet_type_id": "p1_10kw",
+   "created_at": "2026-10-15T10:13:37",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P2_10kw",
+   "kind": "packet",
+   "description": "packet type P2 Packet P2 (10 kW)",
+   "packet_type_id": "p2_10kw",
+   "created_at": "2026-10-15T10:13:37",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P3_10kw",
+   "kind": "packet",
+   "description": "packet type P3 Packet P3 (10 kW)",
+   "packet_type_id": "p3_10kw",
+   "created_at": "2026-10-15T10:13:37",
+   "deleted_at": "2026-10-17T09:36:34",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P4_10kw",
+   "kind": "packet",
+   "description": "packet type P4 Packet P4 (10 kW)",
+   "packet_type_id": "p4_10kw",
+   "created_at": "2026-10-15T10:13:37",
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P5_10kw",
+   "kind": "packet",
+   "description": "packet type P5 Packet P5 (10 kW)",
+   "packet_type_id": "p5_10kw",
+   "created_at": "2026-10-15T10:13:37",
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P6_10kw",
+   "kind": "packet",
+   "description": "packet type P6 Packet P6 (10 kW)",
+   "packet_type_id": "p6_10kw",
+   "created_at": "2026-10-15T10:13:37",
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P7_10kw",
+   "kind": "packet",
+   "description": "packet type P7 Packet P7 (10 kW)",
+   "packet_type_id": "p7_10kw",
+   "created_at": "2026-10-15T10:13:37",
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "P8_10kw",
+   "kind": "packet",
+   "description": "packet type P8 Packet P8 (10 kW)",
+   "packet_type_id": "p8_10kw",
+   "created_at": "2026-10-15T10:13:37",
+   "deleted_at": "2026-10-17T09:36:35",
+   "deleted_by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw"
+  },
+  {
+   "name": "1_0_1kw",
+   "kind": "packet",
+   "description": "packet type 1 1",
+   "packet_type_id": "1_0_1kw",
+   "created_at": "2026-10-17T10:25:12",
+   "deleted_at": "2026-10-17T10:26:21",
+   "deleted_by": "SM 464",
+   "reason": "NA"
+  },
+  {
+   "name": "PACKET_1_0_1kw",
+   "kind": "packet",
+   "description": "packet type Packet 1 Packet 1",
+   "packet_type_id": "packet_1_0_1kw",
+   "created_at": "2026-10-17T10:10:36",
+   "deleted_at": "2026-10-17T10:26:26",
+   "deleted_by": "SM 464",
+   "reason": "NA"
+  },
+  {
+   "name": "P4_10kw_2",
+   "kind": "packet",
+   "description": "packet type p4 p4",
+   "packet_type_id": "p4_10kw_2",
+   "created_at": "2026-10-22T15:11:00",
+   "deleted_at": "2026-10-23T15:58:01",
+   "deleted_by": "SM 464",
+   "reason": "na"
+  },
+  {
+   "name": "P3_pcb",
+   "kind": "packet",
+   "description": "packet type p3 p3",
+   "packet_type_id": "p3_pcb",
+   "created_at": "2026-10-21T12:13:56",
+   "deleted_at": "2026-10-23T15:59:48",
+   "deleted_by": "SM 464",
+   "reason": "na"
+  },
+  {
+   "name": "P_1_2kw",
+   "kind": "packet",
+   "description": "packet type P-1 P-1",
+   "packet_type_id": "p_1_2kw",
+   "created_at": "2026-10-26T10:42:39",
+   "deleted_at": "2026-10-26T10:42:57",
+   "deleted_by": "SM 464",
+   "reason": "na"
+  },
+  {
+   "name": "P1_10kw_2",
+   "kind": "packet",
+   "description": "packet type p1 p1",
+   "packet_type_id": "p1_10kw_2",
+   "created_at": "2026-10-21T12:29:34",
+   "deleted_at": "2026-11-02T10:29:04",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "name": "P2_10kw_2",
+   "kind": "packet",
+   "description": "packet type p2 p2",
+   "packet_type_id": "p2_10kw_2",
+   "created_at": "2026-10-21T12:29:41",
+   "deleted_at": "2026-11-02T10:29:06",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "name": "P3_10kw_2",
+   "kind": "packet",
+   "description": "packet type P3 P3",
+   "packet_type_id": "p3_10kw_2",
+   "created_at": "2026-10-21T12:29:49",
+   "deleted_at": "2026-11-02T10:29:08",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "name": "P4_10kw_3",
+   "kind": "packet",
+   "description": "packet type p4 p4",
+   "packet_type_id": "p4_10kw_3",
+   "created_at": "2026-10-23T15:58:08",
+   "deleted_at": "2026-11-02T10:29:11",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "name": "P5_10kw_2",
+   "kind": "packet",
+   "description": "packet type p5 p5",
+   "packet_type_id": "p5_10kw_2",
+   "created_at": "2026-10-23T15:58:14",
+   "deleted_at": "2026-11-02T10:29:13",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "name": "P6_10kw_2",
+   "kind": "packet",
+   "description": "packet type p6 p6",
+   "packet_type_id": "p6_10kw_2",
+   "created_at": "2026-10-23T15:58:20",
+   "deleted_at": "2026-11-02T10:29:15",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "name": "P7_10kw_2",
+   "kind": "packet",
+   "description": "packet type p7 p7",
+   "packet_type_id": "p7_10kw_2",
+   "created_at": "2026-10-23T15:58:27",
+   "deleted_at": "2026-11-02T10:29:18",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "name": "P8_10kw_2",
+   "kind": "packet",
+   "description": "packet type p8 p8",
+   "packet_type_id": "p8_10kw_2",
+   "created_at": "2026-10-23T15:58:33",
+   "deleted_at": "2026-11-02T10:29:21",
+   "deleted_by": "SM 464",
+   "reason": "product 10kw deleted: n"
+  },
+  {
+   "name": "P4_pcb",
+   "kind": "packet",
+   "description": "packet type p4 p4",
+   "packet_type_id": "p4_pcb",
+   "created_at": "2026-10-23T16:00:01",
+   "deleted_at": "2026-11-02T10:29:30",
+   "deleted_by": "SM 464",
+   "reason": "product pcb deleted: ."
+  },
+  {
+   "name": "P5_pcb",
+   "kind": "packet",
+   "description": "packet type p5 p5",
+   "packet_type_id": "p5_pcb",
+   "created_at": "2026-10-23T16:00:07",
+   "deleted_at": "2026-11-02T10:29:32",
+   "deleted_by": "SM 464",
+   "reason": "product pcb deleted: ."
+  },
+  {
+   "name": "P6_pcb",
+   "kind": "packet",
+   "description": "packet type p6 p6",
+   "packet_type_id": "p6_pcb",
+   "created_at": "2026-10-23T16:00:13",
+   "deleted_at": "2026-11-02T10:29:34",
+   "deleted_by": "SM 464",
+   "reason": "product pcb deleted: ."
+  },
+  {
+   "name": "P7_pcb",
+   "kind": "packet",
+   "description": "packet type p7 p7",
+   "packet_type_id": "p7_pcb",
+   "created_at": "2026-10-23T16:00:18",
+   "deleted_at": "2026-11-02T10:29:35",
+   "deleted_by": "SM 464",
+   "reason": "product pcb deleted: ."
+  }
+ ],
+ "products": [
+  {
+   "id": "10kw",
+   "name": "Inverter 10 kW",
+   "code": "10kw",
+   "at": "2026-10-17T09:36:31",
+   "by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+   "archive": "deleted\\20261017_093630_10kw"
+  },
+  {
+   "id": "5_4kw",
+   "name": "Inverter 5.4 kW",
+   "code": "5_4kw",
+   "at": "2026-10-17T09:36:32",
+   "by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+   "archive": "deleted\\20261017_093631_5_4kw"
+  },
+  {
+   "id": "11",
+   "name": "1111111111111111111111111111111",
+   "code": "11",
+   "at": "2026-10-17T09:36:32",
+   "by": "SM 464",
+   "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+   "archive": "deleted\\20261017_093632_11"
+  },
+  {
+   "id": "0_1kw",
+   "name": "0.1KW",
+   "code": "0_1kw",
+   "at": "2026-10-26T10:00:27",
+   "by": "SM 464",
+   "reason": "na",
+   "archive": "deleted\\20261026_100025_0_1kw"
+  },
+  {
+   "id": "2kw",
+   "name": "2KW",
+   "code": "2kw",
+   "at": "2026-10-26T10:41:24",
+   "by": "SM 464",
+   "reason": "ba",
+   "archive": "deleted\\20261026_104124_2kw"
+  },
+  {
+   "id": "10kw",
+   "name": "10KW",
+   "code": "10kw",
+   "at": "2026-11-02T10:29:01",
+   "by": "SM 464",
+   "reason": "n",
+   "archive": "deleted\\20261102_102900_10kw"
+  },
+  {
+   "id": "pcb",
+   "name": "5.4kw",
+   "code": "pcb",
+   "at": "2026-11-02T10:29:17",
+   "by": "SM 464",
+   "reason": ".",
+   "archive": "deleted\\20261102_102915_pcb"
+  },
+  {
+   "id": "2kw",
+   "name": "2kw",
+   "code": "2kw",
+   "at": "2026-11-02T10:30:06",
+   "by": "SM 464",
+   "reason": ".",
+   "archive": "deleted\\20261102_102959_2kw"
+  }
+ ]
+}

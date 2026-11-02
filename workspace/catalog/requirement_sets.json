@@ -1,0 +1,37 @@
+{
+ "sets": [
+  {
+   "product_id": "3_6kw",
+   "variant_id": "standard",
+   "task_type": "detection",
+   "minimum": {
+    "train": 140,
+    "val": 30,
+    "test": 30
+   },
+   "recommended": {
+    "train": 490,
+    "val": 105,
+    "test": 105
+   },
+   "recommended_mandatory": false,
+   "class_overrides": {},
+   "sessions": {},
+   "acceptance": {},
+   "evidence": {},
+   "note": "six-class experiment: minimum blocks training readiness, recommended is guidance; neither guarantees accuracy",
+   "id": "req_3_6kw_standard_detection",
+   "label": "3.6kw / packets (detection)",
+   "updated_at": "2026-10-13T15:30:41",
+   "updated_by": "SM 464",
+   "history": [
+    {
+     "at": "2026-10-13T15:30:41",
+     "by": "SM 464",
+     "reason": "configure the current six-class experiment targets (140/30/30 minimum, 490/105/105 recommended)",
+     "previous": null
+    }
+   ]
+  }
+ ]
+}

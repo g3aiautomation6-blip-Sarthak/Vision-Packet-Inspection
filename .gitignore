@@ -3,7 +3,7 @@
 workspace/*
 backups/
 
-# Model weights. Base weights are distributed outside Git (see README, "Model files")
+# Model weights. Only the deployed models and base weights are committed (see the end of this file)
 *.pt
 *.pth
 *.onnx
@@ -70,3 +70,8 @@ workspace/inspection_engine/*
 !workspace/inspection_engine/specialists/
 !workspace/inspection_engine/specialists/**
 !engine/poc2/models/**
+!assets/base_weights/**
+
+# Products and recipes, needed to run an inspection on a fresh clone
+!workspace/catalog/
+!workspace/catalog/**

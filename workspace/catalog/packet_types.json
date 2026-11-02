@@ -1,0 +1,792 @@
+{
+ "packet_types": [
+  {
+   "id": "p1_3_6kw",
+   "code": "P1",
+   "name": "Packet 1",
+   "class_name": "P1_3.6kw",
+   "description": "",
+   "created_at": "2026-10-12T13:53:25",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-12T13:53:25",
+     "history": []
+    }
+   ],
+   "engine_classes": {},
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P1_36KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    },
+    {
+     "engine": "poc2",
+     "from": "P1_36KW",
+     "to": null,
+     "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+     "by": "SM 464",
+     "at": "2026-10-17T09:36:35"
+    }
+   ],
+   "product_id": "3_6kw"
+  },
+  {
+   "id": "p2_3_6kw",
+   "code": "P2",
+   "name": "Packet 2",
+   "class_name": "P2_3.6kw",
+   "description": "",
+   "created_at": "2026-10-12T13:53:51",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-12T13:53:51",
+     "history": []
+    }
+   ],
+   "specialist_alias_history": [
+    {
+     "from": null,
+     "to": "P2_36_54KW",
+     "reason": "same physical packet as POC2 P2_36_54KW: the unchanged POC2 specialist (md5 699dae30817c17c2e5a4256c8ce8c7c7) classifies 44/44 labelled P2_3.6kw boxes as P2 (mean P(P3) 0.0233), all sessions and splits",
+     "by": "SM 464",
+     "at": "2026-10-13T11:11:54"
+    }
+   ],
+   "specialist_alias": "P2_36_54KW",
+   "engine_classes": {},
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P2_36_54KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    },
+    {
+     "engine": "poc2",
+     "from": "P2_36_54KW",
+     "to": null,
+     "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+     "by": "SM 464",
+     "at": "2026-10-17T09:36:35"
+    }
+   ],
+   "product_id": "3_6kw"
+  },
+  {
+   "id": "p3_3_6kw",
+   "code": "P3",
+   "name": "Packet 3",
+   "class_name": "P3_3.6kw",
+   "description": "",
+   "created_at": "2026-10-12T13:54:23",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-12T13:54:23",
+     "history": []
+    }
+   ],
+   "specialist_alias_history": [
+    {
+     "from": null,
+     "to": "P3_36_54KW",
+     "reason": "same physical packet as POC2 P3_36_54KW: the unchanged POC2 specialist (md5 699dae30817c17c2e5a4256c8ce8c7c7) classifies 44/44 labelled P3_3.6kw boxes as P3 (mean P(P3) 0.9795), all sessions and splits",
+     "by": "SM 464",
+     "at": "2026-10-13T11:11:55"
+    }
+   ],
+   "specialist_alias": "P3_36_54KW",
+   "engine_classes": {},
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P3_36_54KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    },
+    {
+     "engine": "poc2",
+     "from": "P3_36_54KW",
+     "to": null,
+     "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+     "by": "SM 464",
+     "at": "2026-10-17T09:36:35"
+    }
+   ],
+   "product_id": "3_6kw"
+  },
+  {
+   "id": "p4_3_6kw",
+   "code": "P4",
+   "name": "Packet 4",
+   "class_name": "P4_3.6kw",
+   "description": "",
+   "created_at": "2026-10-12T13:55:13",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-12T13:55:13",
+     "history": []
+    }
+   ],
+   "engine_classes": {},
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P4_36KW",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    },
+    {
+     "engine": "poc2",
+     "from": "P4_36KW",
+     "to": null,
+     "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+     "by": "SM 464",
+     "at": "2026-10-17T09:36:35"
+    }
+   ],
+   "product_id": "3_6kw"
+  },
+  {
+   "id": "p5_3_6kw",
+   "code": "P5",
+   "name": "Packet 5",
+   "class_name": "P5_3.6kw",
+   "description": "",
+   "created_at": "2026-10-12T13:56:29",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-12T13:56:29",
+     "history": []
+    }
+   ],
+   "engine_classes": {},
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P5_SHARED",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    },
+    {
+     "engine": "poc2",
+     "from": "P5_SHARED",
+     "to": null,
+     "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+     "by": "SM 464",
+     "at": "2026-10-17T09:36:35"
+    }
+   ],
+   "product_id": "3_6kw"
+  },
+  {
+   "id": "p6_3_6kw",
+   "code": "P6",
+   "name": "Packet 6",
+   "class_name": "P6_3.6kw",
+   "description": "",
+   "created_at": "2026-10-12T13:59:07",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-12T13:59:07",
+     "history": []
+    }
+   ],
+   "placement_history": [
+    {
+     "from": {
+      "placement": null,
+      "placement_min_conf": null,
+      "placement_min_frames": null
+     },
+     "to": {
+      "placement": "hidden_after_placement",
+      "placement_min_conf": null,
+      "placement_min_frames": null
+     },
+     "reason": "Production behaviour stated by the operator: P6 is placed inside the inverter and is then hidden; P1-P5 stay visible until the next cycle. Root cause of the image-level false PASS on 3.6kw_02_frame_000525.jpg (a P6 false detection at 0.364 on the wrist strap counted as a visible packet).",
+     "by": "SM 464",
+     "at": "2026-10-14T16:30:17"
+    }
+   ],
+   "placement": "hidden_after_placement",
+   "placement_min_conf": null,
+   "placement_min_frames": null,
+   "engine_classes": {},
+   "engine_class_history": [
+    {
+     "engine": "poc2",
+     "from": null,
+     "to": "P6_SHARED",
+     "reason": "for testing",
+     "by": "SM 464",
+     "at": "2026-10-15T10:13:36"
+    },
+    {
+     "engine": "poc2",
+     "from": "P6_SHARED",
+     "to": null,
+     "reason": "cleanup: user-confirmed cleanup: remove the POC2 import test data (5.4 kW, 10 kW, imported images, backgrounds, classes), the empty product '11' and the import configuration of 3.6kw",
+     "by": "SM 464",
+     "at": "2026-10-17T09:36:35"
+    }
+   ],
+   "product_id": "3_6kw"
+  },
+  {
+   "id": "p7_3_6kw",
+   "code": "P7",
+   "name": "P7",
+   "class_name": "P7_3_6kw",
+   "description": "",
+   "product_id": "3_6kw",
+   "created_at": "2026-10-17T10:09:06",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-17T10:09:06",
+     "history": []
+    }
+   ]
+  },
+  {
+   "id": "p1_0_1kw",
+   "code": "P1",
+   "name": "P1",
+   "class_name": "P1_0_1kw",
+   "description": "",
+   "product_id": "0_1kw",
+   "created_at": "2026-10-17T10:25:29",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-17T10:25:29",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-10-26T11:38:13",
+   "retired_reason": "owner 0_1kw deleted (created for product 0_1kw (audit packet_type.add), which was deleted)",
+   "ownership_history": [
+    {
+     "action": "restore_owner_retire",
+     "evidence": "created for product 0_1kw (audit packet_type.add), which was deleted",
+     "at": "2026-10-26T11:38:13",
+     "by": "SM 464"
+    }
+   ]
+  },
+  {
+   "id": "p2_0_1kw",
+   "code": "P2",
+   "name": "P2",
+   "class_name": "P2_0_1kw",
+   "description": "",
+   "product_id": "0_1kw",
+   "created_at": "2026-10-17T10:50:31",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-17T10:50:31",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-10-26T11:38:13",
+   "retired_reason": "owner 0_1kw deleted (created for product 0_1kw (audit packet_type.add), which was deleted)",
+   "ownership_history": [
+    {
+     "action": "restore_owner_retire",
+     "evidence": "created for product 0_1kw (audit packet_type.add), which was deleted",
+     "at": "2026-10-26T11:38:13",
+     "by": "SM 464"
+    }
+   ]
+  },
+  {
+   "id": "p3_0_1kw",
+   "code": "P3",
+   "name": "P3",
+   "class_name": "P3_0_1kw",
+   "description": "",
+   "product_id": "0_1kw",
+   "created_at": "2026-10-17T10:50:40",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-17T10:50:40",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-10-26T11:38:13",
+   "retired_reason": "owner 0_1kw deleted (created for product 0_1kw (audit packet_type.add), which was deleted)",
+   "ownership_history": [
+    {
+     "action": "restore_owner_retire",
+     "evidence": "created for product 0_1kw (audit packet_type.add), which was deleted",
+     "at": "2026-10-26T11:38:13",
+     "by": "SM 464"
+    }
+   ]
+  },
+  {
+   "id": "p1_pcb",
+   "code": "p1",
+   "name": "p1",
+   "class_name": "P1_pcb",
+   "description": "",
+   "product_id": "pcb",
+   "created_at": "2026-10-21T11:37:31",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-21T11:37:31",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-11-02T10:29:19",
+   "retired_reason": "product pcb deleted: ."
+  },
+  {
+   "id": "p2_pcb",
+   "code": "p2",
+   "name": "p2",
+   "class_name": "P2_pcb",
+   "description": "",
+   "product_id": "pcb",
+   "created_at": "2026-10-21T11:37:37",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-21T11:37:37",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-11-02T10:29:20",
+   "retired_reason": "product pcb deleted: ."
+  },
+  {
+   "id": "p3_pcb_2",
+   "code": "p3",
+   "name": "p3",
+   "class_name": "P3_pcb_2",
+   "description": "",
+   "product_id": "pcb",
+   "created_at": "2026-10-23T15:59:55",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-23T15:59:55",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-11-02T10:29:27",
+   "retired_reason": "product pcb deleted: ."
+  },
+  {
+   "id": "p4_2kw",
+   "code": "P4",
+   "name": "P4",
+   "class_name": "P4_2kw",
+   "description": "",
+   "product_id": "2kw",
+   "created_at": "2026-10-26T10:43:17",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-26T10:43:17",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-11-02T10:30:07",
+   "retired_reason": "product 2kw deleted: ."
+  },
+  {
+   "id": "p5_2kw",
+   "code": "P5",
+   "name": "P5",
+   "class_name": "P5_2kw",
+   "description": "",
+   "product_id": "2kw",
+   "created_at": "2026-10-26T10:43:26",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-26T10:43:26",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-11-02T10:30:07",
+   "retired_reason": "product 2kw deleted: ."
+  },
+  {
+   "id": "p6_2kw",
+   "code": "P6",
+   "name": "P6",
+   "class_name": "P6_2kw",
+   "description": "",
+   "product_id": "2kw",
+   "created_at": "2026-10-26T10:43:34",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-26T10:43:34",
+     "history": []
+    }
+   ],
+   "status": "retired",
+   "shared_with": [],
+   "retired_at": "2026-11-02T10:30:08",
+   "retired_reason": "product 2kw deleted: ."
+  },
+  {
+   "id": "p1_2kw",
+   "code": "P1",
+   "name": "P1",
+   "class_name": "P1_2kw",
+   "description": "",
+   "product_id": "2kw",
+   "shared_with": [],
+   "status": "retired",
+   "created_at": "2026-10-26T11:38:13",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-26T11:38:13",
+     "history": []
+    }
+   ],
+   "retired_at": "2026-11-02T10:30:09",
+   "retired_reason": "product 2kw deleted: ."
+  },
+  {
+   "id": "p2_2kw",
+   "code": "P2",
+   "name": "P2",
+   "class_name": "P2_2kw",
+   "description": "",
+   "product_id": "2kw",
+   "shared_with": [],
+   "status": "retired",
+   "created_at": "2026-10-26T11:38:13",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-26T11:38:13",
+     "history": []
+    }
+   ],
+   "retired_at": "2026-11-02T10:30:09",
+   "retired_reason": "product 2kw deleted: ."
+  },
+  {
+   "id": "p3_2kw",
+   "code": "P3",
+   "name": "P3",
+   "class_name": "P3_2kw",
+   "description": "",
+   "product_id": "2kw",
+   "shared_with": [],
+   "status": "retired",
+   "created_at": "2026-10-26T11:38:13",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-26T11:38:13",
+     "history": []
+    }
+   ],
+   "retired_at": "2026-11-02T10:30:10",
+   "retired_reason": "product 2kw deleted: ."
+  },
+  {
+   "id": "p1_kw",
+   "code": "P1",
+   "name": "P1",
+   "class_name": "P1_kw",
+   "description": "",
+   "product_id": "kw",
+   "shared_with": [],
+   "status": "active",
+   "created_at": "2026-10-28T09:33:35",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-28T09:33:35",
+     "history": []
+    }
+   ]
+  },
+  {
+   "id": "p2_kw",
+   "code": "P2",
+   "name": "P2",
+   "class_name": "P2_kw",
+   "description": "",
+   "product_id": "kw",
+   "shared_with": [],
+   "status": "active",
+   "created_at": "2026-10-28T09:33:41",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-28T09:33:41",
+     "history": []
+    }
+   ]
+  },
+  {
+   "id": "p3_kw",
+   "code": "P3",
+   "name": "P3",
+   "class_name": "P3_kw",
+   "description": "",
+   "product_id": "kw",
+   "shared_with": [],
+   "status": "active",
+   "created_at": "2026-10-28T09:33:49",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-28T09:33:49",
+     "history": []
+    }
+   ]
+  },
+  {
+   "id": "p4_kw",
+   "code": "P4",
+   "name": "P4",
+   "class_name": "P4_kw",
+   "description": "",
+   "product_id": "kw",
+   "shared_with": [],
+   "status": "active",
+   "created_at": "2026-10-28T09:33:57",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-28T09:33:57",
+     "history": []
+    }
+   ]
+  },
+  {
+   "id": "p5_kw",
+   "code": "P5",
+   "name": "P5",
+   "class_name": "P5_kw",
+   "description": "",
+   "product_id": "kw",
+   "shared_with": [],
+   "status": "active",
+   "created_at": "2026-10-28T09:34:04",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-28T09:34:04",
+     "history": []
+    }
+   ]
+  },
+  {
+   "id": "p6_kw",
+   "code": "P6",
+   "name": "P6",
+   "class_name": "P6_kw",
+   "description": "",
+   "product_id": "kw",
+   "shared_with": [],
+   "status": "active",
+   "created_at": "2026-10-28T09:34:10",
+   "current_appearance": 1,
+   "appearance_revisions": [
+    {
+     "rev": 1,
+     "status": "baseline",
+     "description": "initial appearance",
+     "colour": "",
+     "shape": "",
+     "packaging": "",
+     "created_at": "2026-10-28T09:34:10",
+     "history": []
+    }
+   ]
+  }
+ ]
+}

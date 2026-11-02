@@ -1,0 +1,68 @@
+{
+ "product_id": "kw",
+ "variant_id": "standard",
+ "revision": 1,
+ "status": "pending_verification",
+ "change_type": "new_product",
+ "note": "",
+ "based_on": null,
+ "task_type": "detection",
+ "packets": [
+  {
+   "slot": "P1",
+   "packet_type_id": "p1_kw",
+   "class_name": "P1_kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "P2",
+   "packet_type_id": "p2_kw",
+   "class_name": "P2_kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "P3",
+   "packet_type_id": "p3_kw",
+   "class_name": "P3_kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "P4",
+   "packet_type_id": "p4_kw",
+   "class_name": "P4_kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "P5",
+   "packet_type_id": "p5_kw",
+   "class_name": "P5_kw",
+   "expected_qty": 1
+  },
+  {
+   "slot": "P6",
+   "packet_type_id": "p6_kw",
+   "class_name": "P6_kw",
+   "expected_qty": 1
+  }
+ ],
+ "rules": {
+  "min_confidence": 0.5,
+  "fail_on_unexpected": false,
+  "auto_finish_s": 0
+ },
+ "created_at": "2026-10-28T09:34:13",
+ "created_by": "SM 464",
+ "history": [
+  {
+   "at": "2026-10-28T09:34:13",
+   "to": "draft"
+  },
+  {
+   "at": "2026-10-29T08:41:51",
+   "by": "SM 464",
+   "from": "draft",
+   "to": "pending_verification"
+  }
+ ],
+ "verification": null
+}

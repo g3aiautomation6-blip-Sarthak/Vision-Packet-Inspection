@@ -93,7 +93,7 @@ POC_Platform/
 ├── tools/                   Export, replay, calibration and data utilities
 ├── tests/                   Automated tests
 ├── docs/                    Manual and design documents
-└── workspace/               Runtime data (only deployed models are in Git)
+└── workspace/               Runtime data (only deployed models and the catalog are in Git)
 ```
 
 ## Requirements
@@ -121,7 +121,7 @@ python -m pip install -r requirements.txt
 
 To run the tests, install `requirements-dev.txt` instead. Installation needs internet access; running does not.
 
-The deployed models are in Git; other weights and runtime data are not. On a new PC, restore those as described in
+The deployed models, base weights and product catalog are in Git; other weights and runtime data are not. On a new PC, restore those as described in
 [Model files](#model-files) and [Data and backups](#data-and-backups).
 
 ## Running the platform
@@ -166,7 +166,7 @@ Stillness thresholds depend on the model. Re-measure them for each new model wit
 |---|---|---|
 | Registered models | `workspace/models/<model_id>/` | Weights, metadata and accelerated exports. Deployed models are in Git |
 | Look-alike classifier | `workspace/inspection_engine/specialists/<product_variant>/` | Crop classifier checkpoint |
-| Base weights | `assets/base_weights/` | Start weights for on-site training. Not in Git |
+| Base weights | `assets/base_weights/` | Start weights for on-site training |
 | Legacy engine weights | `engine/poc2/models/` | Used by the legacy pipeline |
 
 ### Accelerated detector runtime
@@ -185,7 +185,7 @@ integrated GPU, about 135 ms with PyTorch on an idle CPU.
 
 ## Data and backups
 
-`workspace/` holds everything the platform produces. Only the deployed models are in Git (listed in `.gitignore`):
+`workspace/` holds everything the platform produces. Only the deployed models and `catalog/` are in Git (listed in `.gitignore`):
 
 | Folder | Contents |
 |---|---|
