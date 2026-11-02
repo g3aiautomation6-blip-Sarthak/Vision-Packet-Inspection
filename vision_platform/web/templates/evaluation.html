@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block subtitle %}Run a trained model on evaluation data and see how it performs — informational only: approval and live inspection never depend on it{% endblock %}
+{% block content %}
+<section class="card"><div class="card-h"><h2>Check a model</h2></div><div class="card-b" id="simple"></div></section>
+<details class="card mt" id="adv-run"><summary class="card-h"><h2>Other evaluations</h2><span class="small muted">recipe verification, packet appearance, a specific model — for technical staff</span></summary>
+  <div class="card-b" id="runner"></div></details>
+<details class="card mt" id="rec-panel"><summary class="card-h"><h2>Recognition diagnostics</h2><span class="small muted">the live pipeline stage by stage - where packets are missed or misnamed, held in the hand vs placed</span></summary>
+  <div class="card-b" id="recognition"></div></details>
+<details class="card mt" id="cyc-panel"><summary class="card-h"><h2>Inspection cycles</h2><span class="small muted">cycle-level evaluation (PASS / FAIL decisions on labelled recorded cycles) — for technical staff</span></summary>
+  <div class="card-b" id="cycles"></div></details>
+<div class="split-l mt" style="grid-template-columns: 360px minmax(0,1fr)">
+  <section class="card"><div class="card-h"><h2>Model Check history</h2><button class="btn btn-sm" id="compare" disabled title="Tick two reports">Compare</button></div>
+    <div class="card-b flush" id="history"></div></section>
+  <section class="card" id="report"><div class="empty"><h3>Run an evaluation or open one from the history</h3></div></section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/evaluation.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/recognition.js') }}"></script>{% endblock %}

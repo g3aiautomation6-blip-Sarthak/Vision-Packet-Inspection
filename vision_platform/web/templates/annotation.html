@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/annotation.css') }}">{% endblock %}
+{% block subtitle %}Bounding boxes (the detector's task). Saving creates a new annotation revision; earlier revisions are kept.{% endblock %}
+{% block content %}
+<div class="annot">
+  <aside class="card annot-list">
+    <div class="card-h"><h2>Images</h2><span class="muted small" id="list-count"></span></div>
+    <div class="card-b" style="padding:8px 10px">
+      <select id="list-status" aria-label="Status filter" style="width:100%">
+        <option value="">All statuses</option><option value="unannotated">unannotated</option>
+        <option value="annotated">annotated</option><option value="negative">negative</option></select>
+    </div>
+    <div id="list" class="annot-items" role="listbox" aria-label="Images"></div>
+  </aside>
+  <section class="annot-center">
+    <div class="annot-toolbar card">
+      <div class="row">
+        <button class="btn btn-icon tool active" data-tool="draw" title="Draw boxes (B)" aria-label="Draw tool"><svg class="ico"><use href="#i-rect"/></svg></button>
+        <button class="btn btn-icon tool" data-tool="pan" title="Pan (H, or hold Space)" aria-label="Pan tool"><svg class="ico"><use href="#i-hand"/></svg></button>
+        <span class="sep"></span>
+        <button class="btn btn-icon" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in"><svg class="ico"><use href="#i-zoom-in"/></svg></button>
+        <button class="btn btn-icon" id="zoom-out" title="Zoom out (-)" aria-label="Zoom out"><svg class="ico"><use href="#i-zoom-out"/></svg></button>
+        <button class="btn btn-icon" id="fit" title="Fit to screen (F)" aria-label="Fit to screen"><svg class="ico"><use href="#i-fit"/></svg></button>
+        <span class="sep"></span>
+        <button class="btn btn-icon" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ico"><use href="#i-undo"/></svg></button>
+        <button class="btn btn-icon" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ico"><use href="#i-redo"/></svg></button>
+        <button class="btn btn-icon btn-danger" id="del-box" title="Delete selected box (Del)" aria-label="Delete selected box"><svg class="ico"><use href="#i-trash"/></svg></button>
+        <span class="sep"></span>
+        <span class="small" id="active-cls" title="Class given to the next box you draw (pick another in Classes, or keys 1–9)"></span>
+        <span class="grow"></span>
+        <span class="small" id="ready-progress" aria-live="polite" hidden></span>
+        <button class="btn" id="next-affected" hidden title="Next image still listed by the readiness check">Next affected image <svg class="ico"><use href="#i-right"/></svg></button>
+        <a class="btn" id="back-ready" href="/datasets#tab=readiness&amp;recheck=1" hidden>&larr; Back to readiness (re-check)</a>
+        <span id="save-state" class="save-state" aria-live="polite"></span>
+        <button class="btn btn-icon" id="prev" title="Previous image (PageUp)" aria-label="Previous image"><svg class="ico"><use href="#i-left"/></svg></button>
+        <span class="small muted" id="pos"></span>
+        <button class="btn btn-icon" id="next" title="Next image (PageDown)" aria-label="Next image"><svg class="ico"><use href="#i-right"/></svg></button>
+        <button class="btn btn-danger" id="del-image" title="Delete this image (shows where it is used first)"><svg class="ico"><use href="#i-trash"/></svg> Delete image</button>
+        <button class="btn" id="negative" title="The image shows none of the classes">Mark negative</button>
+        <button class="btn btn-primary" id="save" title="Save (Ctrl+S)"><svg class="ico"><use href="#i-save"/></svg> Save</button>
+      </div>
+    </div>
+    <div class="annot-stage" id="stage" tabindex="0" aria-label="Annotation canvas">
+      <canvas id="canvas"></canvas>
+      <div class="stage-msg" id="stage-msg">Loading…</div>
+    </div>
+    <div class="annot-status small muted" id="status-line"></div>
+  </section>
+  <aside class="annot-side">
+    <section class="card"><div class="card-h"><h2>Classes</h2><a class="btn btn-sm btn-ghost" href="/products#tab=classes" title="Rename / delete classes">Manage</a><button class="btn btn-sm" id="add-class">+ Class</button></div>
+      <div id="classes" class="cls-list"></div>
+      <div class="card-b small muted" style="padding-top:6px">★ tagged on this image · ☆ in the recipe — draw boxes only for objects that are visible · keys 1–9 pick a class; picking one while a box is selected re-labels it.</div></section>
+    <section class="card mt-s"><div class="card-h"><h2>Boxes <span class="muted small" id="box-count"></span></h2></div>
+      <div id="boxes" class="box-list"></div></section>
+    <section class="card mt-s"><div class="card-h"><h2>Image label <span class="muted small">classification tasks</span></h2></div>
+      <div class="card-b stack"><div class="small muted">One label for the whole image, stored separately from the boxes (its own revisions).</div>
+        <div class="row"><select id="img-label" aria-label="Image label" style="flex:1"></select><button class="btn btn-sm" id="save-label">Save label</button></div>
+        <div class="small" id="label-state"></div></div></section>
+    <section class="card mt-s"><div class="card-h"><h2>Annotation</h2></div><div class="card-b" id="info"></div></section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/annotation.js') }}"></script>{% endblock %}

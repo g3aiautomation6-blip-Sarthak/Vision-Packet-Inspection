@@ -1,0 +1,5 @@
+-r requirements.txt
+
+pytest==8.4.1
+websockets==16.1.1             # browser UI tests: drive the installed Edge / Chrome over DevTools
+PySide6==6.9.1                 # optional: legacy desktop UI (python run_desktop.py)

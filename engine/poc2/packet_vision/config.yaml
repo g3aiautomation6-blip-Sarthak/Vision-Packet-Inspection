@@ -1,0 +1,111 @@
+# Packet inspection runtime configuration (single source for the Flask UI, the Streamlit UI and live validation).
+# All paths are relative to the project root.
+
+detector:                              # YOLOv8n V2 - primary detector (12 frozen classes, see products.py)
+  name: YOLOv8n V2                     # shown at startup and in both UIs
+  weights: models/yolo_v2/best.pt
+  num_classes: 12                      # startup check: the model must have exactly these 12 classes
+  imgsz: 640
+  device: cpu                          # deployment target is CPU
+  min_conf: 0.25                       # detections below this are discarded
+  nms_iou: 0.5                         # NMS IoU
+  agnostic_nms: true                   # one physical packet -> one box, never two boxes with different classes
+
+p2p3_specialist:                       # P2/P3 specialist: MobileNetV3-Large 2-class crop classifier, ONNX Runtime, CPU
+  enabled: true                        # false (or a missing/broken file) -> YOLO-only P2/P3 identity, nothing else changes
+  weights: models/p2_p3_specialist_v2/model.onnx
+  imgsz: 160                           # must match training (training/p2p3_specialist/train.py)
+  pad: 0.10                            # crop context: box + 10 % of its size on every side
+  threads: 2                           # ONNX Runtime CPU threads (YOLO keeps the rest)
+  w_yolo: 1.0                          # log-odds fusion weights: logit P(P3) = w_yolo*logit(YOLO) + w_spec*logit(specialist)
+  w_spec: 1.0                          # equal weights = two independent opinions
+  confirm_min_share: 0.75              # P2/P3 PROVISIONAL -> CONFIRMED needs >= 75 % of the weighted vote (50/50 stays
+                                       # PROVISIONAL); fast lock and correction are unchanged
+
+tracking:                              # physical-object tracking backend (assigns the track id)
+  backend: bytetrack                   # bytetrack = Ultralytics BYTETracker (default)
+                                       # builtin   = camera-motion-compensated IoU tracker (association section below)
+  bytetrack:                           # Ultralytics cfg/trackers/bytetrack.yaml defaults
+    track_high_thresh: 0.25            # first-stage match threshold (YOLO detection confidence)
+    track_low_thresh: 0.10             # second-stage (low-score) matches
+    new_track_thresh: 0.25             # a new track needs at least this confidence
+    track_buffer: 30                   # AI frames a lost track is kept (at ~10-20 AI fps = 1.5-3 s)
+    match_thresh: 0.80                 # association cost threshold (1 - IoU, fused with score)
+    fuse_score: true
+
+motion:                                # camera-motion estimation (used by the builtin tracker only)
+  work_width: 320                      # frames are downscaled to this width for feature tracking
+  max_features: 400
+  min_inliers: 25
+  ransac_px: 3.0                       # in work-width pixels
+
+association:                           # IoU / spatial association and continuity
+  track_iou_threshold: 0.20            # IoU(previous box, detection); a detection continues a track if IoU >= this OR
+                                       # its centre is within max_center_dist (fast moves: IoU alone is never the rule).
+                                       # Both backends use it for identity-correction continuity.
+  max_center_dist: 0.75                # centre distance / max(track w, h)            (builtin tracker)
+  class_mismatch_penalty: 0.15         # soft: class noise must not split one object  (builtin tracker)
+  max_area_ratio: 3.0                  # box area may change at most 3x               (builtin tracker)
+  absorb_ioa: 0.60                     # detection mostly inside a matched track -> same object (builtin tracker)
+  lost_after_s: 1.0                    # not matched for this long -> LOST (re-acquisition needs consistent evidence)
+  forget_unconfirmed_s: 2.0            # unlocked tracks unseen for this long are dropped (locked ones never)
+  reacquire_max_center_dist: 1.5       # lost-track re-acquisition gate, in track sizes (builtin tracker)
+
+confirmation:                          # packet identity: TENTATIVE -> PROVISIONAL -> CONFIRMED
+  fast_lock_confidence: 0.60           # a product packet detected >= this is usable at once (PROVISIONAL: counts for
+                                       # the cycle and for FINISH, identity still correctable)
+  fast_lock_min_frames: 1              # detections >= fast_lock_confidence needed for the fast lock (1 = immediate)
+  min_frames: 4                        # temporal rule: observations before a track can be CONFIRMED
+  identity_confirm_frames: 3           # the vote leader must be unchanged for this many consecutive observations AND
+                                       # have this many observations >= lock_conf
+  min_span_s: 0.20                     # evidence must span at least this long
+  lock_conf: 0.50                      # a "strong" observation has at least this confidence
+  min_share: 0.60                      # vote leader's share of the weighted votes
+  vote_power: 2.0                      # vote weight = conf ** vote_power (0.9 -> 0.81, 0.3 -> 0.09): strong wins
+  off_product_weight: 0.25             # vote weight factor for classes not in the selected product
+  window: 30                           # most recent observations used for voting
+
+correction:                            # fast IDENTITY_CORRECTION of a locked track (same physical packet only)
+  enabled: true
+  correction_recent_frames: 3          # the last N continuous observations of the track ...
+  correction_min_strong_frames: 2      # ... contain >= this many of the new class ...
+  correction_min_confidence: 0.60      # ... with at least this confidence ...
+  correction_lead_ratio: 0.65          # ... and the new class has >= this share of their weighted vote
+  correction_history_frames: 6         # hysteresis: over the last N continuous observations the new class must
+                                       # out-vote the locked class (no flip-flop on 50/50 noise)
+  max_gap_s: 0.50                      # continuity: a gap longer than this, a lost-track re-acquisition, or a jump
+  max_center_dist: 0.50                # (IoU < track_iou_threshold AND centre move > this x box size) clears the evidence
+
+p6:                                    # P6 is placed inside the inverter and then disappears
+  classes: [P6_SHARED]
+  lock_confidence: 0.60                # one P6 detection >= this confirms P6 immediately;
+                                       # a confirmed P6 stays confirmed for the whole cycle after it disappears
+  correctable: true                    # while still visible, clear continuous evidence may correct a wrong P6 lock
+
+duplicate:                             # DUPLICATE PACKET: two separate locked tracks of one class seen together
+  min_covisible_frames: 5
+  max_iou: 0.10
+  min_center_sep: 0.8                  # centre separation / max box side
+
+product: 3.6kW                         # default product at start-up: 3.6kW | 5.4kW | 10kW (operator selects in the UI)
+
+station:                               # live UIs (Flask + Streamlit)
+  require_start: true                  # a cycle collects evidence only after START INSPECTION
+  camera_device_index: 0               # browser camera pre-selected by the Flask UI (0 = first)
+  track_log: false                     # true: logs/<date>/track_log.csv - one row per physical track at FINISH
+  video_dirs:                          # folders offered in the TEST VIDEO selector (+ file upload); the environment
+    - videos                           # variable PACKET_VIDEO_DIR adds more folders (os.pathsep-separated)
+
+debug:
+  live_identity: false                 # true: logs/<date>/live_identity.log (+ console) - one line per track when its
+                                       # YOLO class, specialist result, final class or state changes (or every 1 s):
+                                       # "TRACK 12: YOLO P2 0.71 | SPECIALIST P3 0.88 | FINAL P3_36_54KW 0.74 | STATE ..."
+  identity_log: false                  # true: logs/<date>/identity_debug.jsonl (track records: votes, IoU, locks,
+                                       # corrections; one summary per track at FINISH)
+
+cycle:
+  auto_finish_s: 0                     # 0 = off (operator presses FINISH); or 30 / 45 / 60 s
+
+validation_mode:                       # LIVE VALIDATION (python run_validation.py): applied on top of this file
+  debug.live_identity: true
+  station.track_log: true

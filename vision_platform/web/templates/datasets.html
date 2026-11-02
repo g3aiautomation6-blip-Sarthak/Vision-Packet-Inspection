@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block subtitle %}Images, annotation progress, imports, readiness and frozen dataset versions{% endblock %}
+{% block content %}
+<section class="grid grid-kpi" id="kpis"></section>
+<div class="card mt" id="tabs-host"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/datasets.js') }}"></script>{% endblock %}

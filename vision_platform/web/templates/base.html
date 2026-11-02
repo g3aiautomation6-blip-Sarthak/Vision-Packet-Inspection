@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Vision Platform</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body data-page="{{ page }}">
+{% include "_icons.html" %}
+<div class="shell">
+  <nav class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="/">
+      <svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg>
+      <span><strong>Vision Platform</strong><small>Packet inspection · CPU · offline</small></span>
+    </a>
+    {% set ns = namespace(sec=None) %}
+    {% for path, name, ttl, icon, sec in nav %}
+      {% if sec != ns.sec %}<div class="nav-section">{{ sec }}</div>{% set ns.sec = sec %}{% endif %}
+      <a class="nav-item{% if name == page %} active{% endif %}" href="{{ path }}" {% if name == page %}aria-current="page"{% endif %}>
+        <svg class="ico" aria-hidden="true"><use href="#i-{{ icon }}"/></svg><span>{{ ttl }}</span>
+      </a>
+    {% endfor %}
+    <div class="sidebar-foot" id="engine-status" title="Backend status">
+      <span class="dot dot-unknown"></span><span>Connecting…</span>
+    </div>
+  </nav>
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>{{ title }}</h1>
+        <p class="subtitle" id="page-subtitle">{% block subtitle %}{% endblock %}</p>
+      </div>
+      <div class="topbar-context" id="context-bar" hidden>
+        <label class="ctx"><span>Product</span><select id="ctx-product" aria-label="Product context"></select></label>
+        <label class="ctx"><span>Variant</span><select id="ctx-variant" aria-label="Variant context"></select></label>
+      </div>
+      <div class="topbar-status"><span class="pill" id="page-status" hidden></span></div>
+      <div class="topbar-actions" id="page-actions">{% block actions %}{% endblock %}</div>
+    </header>
+    <main class="content" id="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<div id="modal-root"></div>
+<script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

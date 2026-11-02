@@ -1,0 +1,36 @@
+# Qualification criteria - FIXED BEFORE any model of this package is trained or tested. The package records the
+# SHA-256 of this file (platform_package.json: qualification_criteria_sha256); evaluate.py refuses a changed file
+# unless --allow-changed-criteria is given, and then marks the report so. Thresholds are evaluated on the TEST split
+# with the pipeline, detector confidence and reject thresholds chosen on VALIDATION. Proposed values - change them
+# before training, never after seeing test results.
+version: 1
+match_iou: 0.5                          # a prediction matches a ground-truth packet at IoU >= this (class-agnostic)
+independent_test_required: true         # test from capture sessions not used for training; otherwise NOT QUALIFIED
+per_class:                              # identity-level, on the test split (UNCERTAIN = not recalled, not wrong)
+  min_precision: 0.97                   # a wrong identity is worse than an UNCERTAIN one
+  min_recall: 0.90
+  min_test_packets: 30                  # fewer test packets of a class -> the class is "not evaluable" (fails)
+max_confusion_rate:                     # share of the ACTUAL class's test packets given the other identity
+  - {actual: P4_kw, predicted: P3_kw, max: 0.02}
+  - {actual: P3_kw, predicted: P2_kw, max: 0.02}
+  - {actual: P1_kw, predicted: P2_kw, max: 0.02}
+  - {actual: P2_kw, predicted: P3_kw, max: 0.02}
+max_wrong_identity_rate: 0.01           # all classes: confidently wrong identities / test packets
+max_uncertain_rate: 0.10                # rejected (UNCERTAIN) / test packets
+max_missed_rate: 0.05                   # test packets with no detection at all
+max_duplicate_detection_rate: 0.01      # extra detections on one annotated packet (e.g. one box per loose part) -
+                                        # the live cycle would count that packet twice
+background:
+  min_images: 50                        # background-only test images; fewer -> "not evaluable" (fails)
+  max_false_positives_per_100_images: 1.0
+latency:                                # per frame, detector (+ classifier per detected packet)
+  max_p95_ms_gpu: 60
+  station_cpu: "measure in the platform after import (tools/diagnose_detector.py / live engine timing); must not \
+    exceed the current production pipeline's p95 by more than 50 %"
+cycle:                                  # full inspection cycles replayed in the platform (tools/replay_cycles.py)
+  max_false_ok: 0                       # a box passed although a packet is missing / wrong: never acceptable
+  max_false_ng_rate: 0.05
+  min_cycles: 20
+must_not_regress:                       # vs the production model on the same test images (platform Model Check)
+  classes: [P2_kw, P5_kw, P6_kw]
+  max_recall_drop: 0.02

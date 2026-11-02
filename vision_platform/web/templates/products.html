@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block subtitle %}Your products, their variants and the packets each variant must contain{% endblock %}
+{% block content %}
+<div class="card" id="tabs-host"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/products.js') }}"></script>{% endblock %}

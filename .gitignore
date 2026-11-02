@@ -1,0 +1,72 @@
+# Runtime data: datasets, models, recordings, cycle history (back up separately, never commit)
+# Exception: the deployed models, re-included at the end of this file
+workspace/*
+backups/
+
+# Model weights. Base weights are distributed outside Git (see README, "Model files")
+*.pt
+*.pth
+*.onnx
+*.bin
+*_openvino_model/
+
+# Media and archives
+*.mp4
+*.avi
+*.mov
+*.zip
+*.7z
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Logs and local output
+*.log
+out.txt
+collect.txt
+fullfails.txt
+
+# Editor and OS
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Secrets
+.env
+.env.*
+
+# Deployed models ARE committed. Keep this after the weight patterns above: the last match wins.
+# Deploying a new model: add its folder here. Rollback target of 3_6kw/standard is model_v009.
+!workspace/models/
+workspace/models/*
+!workspace/models/registry.json
+!workspace/models/architectures.json
+!workspace/models/model_v008_5dd116/
+!workspace/models/model_v008_5dd116/**
+!workspace/models/model_v009_f9231d/
+!workspace/models/model_v009_f9231d/**
+!workspace/models/model_v019_882cd6/
+!workspace/models/model_v019_882cd6/**
+!workspace/models/specialists/
+workspace/models/specialists/*
+!workspace/models/specialists/spec_20261013_111154_6e8124/
+!workspace/models/specialists/spec_20261013_111154_6e8124/**
+!workspace/inspection_engine/
+workspace/inspection_engine/*
+!workspace/inspection_engine/specialists/
+!workspace/inspection_engine/specialists/**
+!engine/poc2/models/**

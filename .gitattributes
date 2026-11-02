@@ -1,0 +1,6 @@
+# Model files must reach every clone byte-identical (the platform verifies their checksums)
+*.pt binary
+*.pth binary
+*.onnx binary
+*.bin binary
+workspace/models/**/*_openvino_model/* -text

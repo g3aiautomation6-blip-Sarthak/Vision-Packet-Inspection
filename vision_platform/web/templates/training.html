@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block subtitle %}Augment &amp; Train the selected product — a finished job registers a CANDIDATE, never a deployed model{% endblock %}
+{% block content %}
+<div id="avail"></div>
+<section class="card" style="margin-bottom:14px"><div class="card-h"><h2>Augment &amp; Train</h2><span class="small muted">one click: check originals → split recording groups → freeze version → augment TRAIN only → train (plan for this PC) → validation + untouched test → qualify → deploy + verify (policy)</span></div><div class="card-b" id="augment"></div></section>
+<section class="card" id="aug-preview-card" style="margin-bottom:14px" hidden><div class="card-h"><h2>Augmentation preview</h2><span class="small muted">read-only · boxes drawn from the label files training uses</span><button class="btn btn-sm" id="aug-preview-close">Close</button></div><div class="card-b" id="aug-preview"></div></section>
+<div class="grid grid-2">
+  <section class="card"><div class="card-h"><h2>Training jobs of this product</h2><button class="btn btn-sm" id="refresh"><svg class="ico"><use href="#i-refresh"/></svg> Refresh</button></div>
+    <div class="card-b flush" id="jobs"></div></section>
+  <section class="card" id="job"></section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/training.js') }}"></script>{% endblock %}

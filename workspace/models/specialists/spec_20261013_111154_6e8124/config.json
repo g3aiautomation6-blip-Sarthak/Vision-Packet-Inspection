@@ -1,0 +1,28 @@
+{
+ "name": "P2/P3 specialist V2",
+ "status": "P2/P3 specialist used by the application (packet_vision/config.yaml p2p3_specialist)",
+ "architecture": "torchvision mobilenet_v3_large, ImageNet init, 2-class head",
+ "classes": [
+  "P2",
+  "P3"
+ ],
+ "imgsz": 160,
+ "pad": 0.1,
+ "preprocess": "packet_vision.p2p3_specialist.preprocess (box + pad, letterbox 114, RGB, ImageNet norm)",
+ "augmentation": "video recipe: box/pad jitter, flips, any-angle rotation, HSV, webcam degradation (downscale, JPEG, motion blur, noise)",
+ "training": {
+  "mode": "final retrain on ALL train crops",
+  "epochs": 19,
+  "epochs_from": "best epoch of the select run B1 (held-out video balanced acc)",
+  "lr": 0.001,
+  "batch": 32,
+  "optimizer": "AdamW wd 1e-4, OneCycle",
+  "label_smoothing": 0.05,
+  "seed": 0,
+  "train_crops": 1360,
+  "train_seconds": 726,
+  "device": "cpu"
+ },
+ "dataset": "training/p2p3_specialist/dataset (built by build_dataset.py from the 12-class detector dataset; split by video / still burst; unseen test videos excluded)",
+ "onnx_md5": "699dae30817c17c2e5a4256c8ce8c7c7"
+}

@@ -1,0 +1,227 @@
+# Dynamic Industrial Vision Platform - POC phase 1 configuration.
+# Paths are relative to the POC_Platform folder. Everything stays local and offline on one Windows PC.
+
+engine_root: engine/poc2               # bundled POC2 engine (packet_vision + its models), used by the legacy live engine
+workspace: workspace                   # products, datasets, models, jobs, evaluations, daily CSV records (file-based)
+                                       # environment variable POC_PLATFORM_WORKSPACE overrides it (tests use this)
+
+inference:                             # still-image inspection and evaluation (CPU)
+  device: cpu
+  imgsz: 640
+  nms_iou: 0.5
+  agnostic_nms: true                   # one physical packet -> one box (same as the POC2 engine)
+  min_conf: 0.25                       # detector output threshold; recipe rules apply their own min_confidence
+  prefer_onnx: true                    # use a model's parity-checked fast export (tools/export_onnx_runtime.py)
+  accelerated_runtimes: [openvino, onnx]   # preference order; OpenVINO intel:gpu = Intel iGPU, immune to CPU load
+
+readiness:                             # dataset-readiness checks: training is enabled only when no check is a blocker
+  min_train_instances_per_class: 20    # annotated boxes of a class in the train split
+  min_val_instances_per_class: 5       # annotated boxes of a class in the val split
+  min_images_per_variant: 10           # annotated images tagged with a recipe variant (warning below this)
+  min_images_per_new_appearance: 10    # annotated train images of an appearance revision that needs retraining
+  auto_split: {train: 70, val: 15, test: 15}   # percentages for "auto" split (deterministic, by GROUP hash: all
+                                       # frames of one video / one photo burst land in the same split)
+  near_duplicate_hamming: 4            # dHash distance <= this between a train and a val/test image = leakage warning
+  tags_require_boxes: false            # false: an image tagged with a packet but without a box of it is a WARNING and
+                                       # stays usable (the boxes are the labels; a packet that is not visible needs no
+                                       # box). true: such images are excluded and block readiness (strict projects)
+  max_class_imbalance: 5.0             # train-instance ratio strongest / weakest class above this = warning
+
+acceptance:                            # model / recipe acceptance criteria applied by the evaluation workflow
+  iou: 0.5                             # a prediction matches a ground-truth box at IoU >= this (same class)
+  conf: 0.40                           # detection threshold used for precision / recall
+  detection_rule: precision_recall_balance_v1       # per class: |precision % - recall %| <= 10 points -> PASS
+  max_precision_recall_difference_pp: 10            #   (vision_platform/acceptance_rules.py; versioned)
+  min_class_precision: 0.90                         # NOT a detection gate any more (kept for old requirement sets)
+  min_class_recall: 0.90
+  min_eval_instances_per_class: 5      # fewer ground-truth boxes in the evaluation set = insufficient evidence
+  min_verdict_accuracy: 0.95           # recipe PASS/FAIL agreement with ground truth
+  max_false_pass: 0                    # a FAIL box judged PASS is never acceptable
+  # ---- evaluation rules v2 (outcomes PASS / PASS_WITH_WARNINGS / FAIL / INSUFFICIENT_EVIDENCE / NOT_EVALUATED)
+  recommended_class_precision: 0.95    # RECOMMENDED targets: below them -> PASS_WITH_WARNINGS, never FAIL
+  recommended_class_recall: 0.95
+  recommended_defect_identification: 0.9   # Layer B: share of defective cases whose exact missing / duplicated
+                                       # packets the pipeline names (a FAIL for the wrong reason is weak evidence)
+  confidence_level: 0.95               # Wilson interval reported with every rate gate
+  fail_requires_conclusive_evidence: true   # below a MANDATORY threshold = FAIL only when the whole interval is
+                                       # below it; otherwise INSUFFICIENT_EVIDENCE (more held-out data decides)
+  map_conf: 0.001                      # detector confidence floor for mAP50 / mAP50-95 (Layer A diagnostics)
+  # Optional per-profile / per-product detector gates (quality.profiles.<p>.acceptance or a requirement set):
+  # min_map50, min_map50_95 (mandatory), recommended_map50, recommended_map50_95, recommended_precision / _recall.
+  # Acceptance is judged on the FULL deployed pipeline (YOLO + POC2 P2/P3 MobileNet ONNX specialist + fusion).
+  # Detector-only metrics are reported next to it as diagnostics and never decide approval.
+
+fusion:                                # object EXISTENCE vs class IDENTITY (identity specialists, e.g. P2/P3)
+  existence_score: capped              # capped = the identity step (P2/P3 specialist / product verification) decides
+                                       #   WHICH of its classes, never raises the confidence above the detector's own.
+                                       #   Measured on the recorded 3.6 kW cycles: the lift turned a P1 misread as P3 at
+                                       #   0.47 into P3 0.95 and flipped a locked P1 -> FAIL "missing P1, duplicate P3"
+                                       #   (3.6kw_02, now PASS), and fast-locked a P2 seen in 2 frames at 0.40
+                                       #   (3.6kw_03, now UNCERTAIN - too little evidence, never counted silently);
+                                       # detector = lift to the fused value when the detector has >= min_existence_...;
+                                       # fused = legacy POC2 (the fused identity confidence replaces it)
+  min_existence_for_identity_lift: 0.40   # live: fused identity confidence may replace the detection confidence only
+                                       # when the detector's own confidence is at least this
+
+cycle:                                 # inspection-cycle state (live engine, image cycles in evaluation)
+  default_auto_finish_s: 0             # cycle duration of NEW recipes, s after START: 0 (operator presses FINISH),
+                                       # 15, 30, 45 or 60. The cycle stops collecting at that time (live and recorded
+                                       # cycles), so it must cover the whole packing - the recorded 3.6 kW cycle
+                                       # 3.6kw_03 needs ~18.5 s: 15 s cuts it off (a wrong FAIL). Each recipe stores
+                                       # its own value (Products & Recipes -> rules -> finish automatically after)
+  hidden_placement_min_conf: 0.60      # defaults for packets with placement "hidden_after_placement" (packet type /
+  hidden_placement_min_frames: 2       # recipe can override): placement confirmed by >= frames at >= confidence
+  auto_next_after_finish_s: 0          # 0 = next cycle by the operator (NEXT CYCLE / START); > 0 = after FINISH, a
+                                       # scene without recipe packets for this long starts the next cycle
+
+evidence:                              # what a recipe needs in HELD-OUT data before it can be validated
+  min_heldout_instances_per_class: 10  # ground-truth boxes per recipe class, in images the model never trained on
+  min_heldout_instances_high_risk: 20  # ... for classes with observed confusion (risk-based, see high_risk_classes)
+  high_risk_classes: []                # legacy list of class names; classes get the "high" profile instead through
+                                       # their packet type's risk (Products) or by being bound to a specialist
+  require_pass_case: true              # >= 1 held-out complete case (complete-box image or complete-cycle video)
+  require_missing_case: true           # >= 1 held-out case with a missing packet
+  require_duplicate_case: true         # >= 1 held-out case with a duplicate packet
+  video_ai_stride: 3                   # offline video cycles: every 3rd frame (~10 AI fps at 30 fps, as POC2 validation)
+
+quality:                               # requirement profiles (vision_platform/requirements.py). Instance minimums and
+                                       # metric thresholds come from the readiness / acceptance / evidence sections
+                                       # above (= profile "standard"; "high" = min_heldout_instances_high_risk); only
+                                       # the additions are configured here. A class's profile: packet-type risk,
+                                       # specialist binding or class_profiles below - the strictest wins.
+  profiles:
+    standard:
+      readiness:
+        min_train_sessions: 2          # independent capture sessions (recording groups) with train instances
+        min_eval_sessions: 1           # ... with val/test instances, none of them shared with train
+      evidence:
+        min_heldout_sessions: 1        # held-out evidence must come from >= this many independent sessions
+    high:
+      extends: standard
+      readiness:
+        min_eval_sessions: 2
+      evidence:
+        min_heldout_sessions: 2
+  profile_rank: [standard, high]       # strictness order (a class always gets the strictest applicable profile)
+  task_types:                          # per task type: operating point, verdict criteria, required held-out scenarios
+    detection:
+      profile: standard                # iou / conf / verdict criteria come from the acceptance section and the
+                                       # required scenarios from evidence.require_*_case (pass, missing, duplicate)
+    classification:
+      profile: standard
+      acceptance: {conf: 0.5}
+      evidence: {required_scenarios: [pass, fail]}
+  class_profiles: {}                   # {class name: profile} - explicit overrides under change control
+
+training:                              # CPU training in a separate low-priority process
+  fallback_base_weights: assets/base_weights/yolov8n.pt   # offline YOLOv8n start weights
+  start_weights:                       # other detector models a training can START FROM (Training -> Start from).
+                                       # Offline files, never downloaded; each is checked to be the named network.
+                                       # YOLOv8n (fallback_base_weights) stays first = the default.
+    yolo11n: assets/base_weights/yolo11n.pt
+    yolo11s: assets/base_weights/yolo11s.pt
+  epochs: 50
+  imgsz: 640
+  batch: 8
+  patience: 15
+  cpu_threads: 0                       # 0 = half of the logical cores (the rest stays free for live inspection)
+  low_priority: true                   # Windows BELOW_NORMAL priority class for the training process
+
+training_plan:                          # automatic plan per run (services/training_plan.py) - measured on this PC
+  enabled: true                         # the plan chooses what the operator does not set explicitly
+  time_budget_min: 180                  # epochs first; offline augmented copies only with the time left
+  target_epochs: 100                    # the best 3.6 kW detector needed ~80 epochs to separate look-alike packets
+  min_epochs: 30
+  max_epochs: 150
+  threads: 6                            # measured fastest here (4: 0.134, 6: 0.125, 8: 0.143 s/image)
+  max_batch: 8                          # 16 was not faster, only 1.5 GB more RAM
+  ram_reserve_gb: 2.0                   # kept free for Windows, the platform and the browser
+
+qualification:                          # services/qualification.py - per class thresholds come from the product's
+  auto_approve: true                    #   requirement profile; a QUALIFIED model is approved + deployed + verified
+  auto_deploy: true                     #   automatically (overridable per product); never an unqualified one
+  max_attempts: 2                       # 1 training + at most 1 evidence-based retry (training still improving)
+  require_not_worse_than_deployed: true # on the same untouched test images (when the deployed model never saw them)
+  comparison_tolerance: 0.02
+  max_false_pass: 0
+
+verification:                           # optional PRODUCT-SPECIFIC MobileNet identity verification after YOLO
+  training:                             #   (per product / variant: Products & Recipes -> Identity verification)
+    arch: mnv3l                         #   mnv3l = MobileNetV3-Large, mnv3s = MobileNetV3-Small (ImageNet init, offline cache)
+    imgsz: 224                          #   classifier input (letterboxed crop, aspect kept); 224 beat 160 on validation
+    pad: 0.10                           #   crop margin around the YOLO box (x box size), used identically at inference
+    epochs: 20
+    patience: 6                         #   early stop on validation balanced accuracy (test crops are never loaded)
+    batch: 16
+    lr: 0.001
+    augment: video                      #   basic | video (rotation + webcam degradation); video was best on validation
+    seed: 0
+    min_train_crops_per_class: 10
+  crops: {min_side_px: 8, min_std: 2.0} #   smaller or blank crops are rejected and reported
+  calibration:                          # search space; the product's thresholds are CALIBRATED on validation data
+    strategies: [group, ambiguous]
+    ambiguous_max_detector_conf: [0.5, 0.7, 0.9]
+    overlap_iou: 0.5
+    w_spec: [0.5, 1.0, 2.0, 3.0]
+    min_identity_conf: [0.5, 0.6, 0.7, 0.8, 0.9]
+    min_classifier_conf: [0.5, 0.7, 0.9]
+    min_samples: 20                     #   fewer validation detections -> calibration marked insufficient
+    min_samples_per_class: 5
+
+inspection_engine:                     # inspection engine v2 (vision_platform/inspection_engine, docs/INSPECTION_ENGINE_AUDIT.md)
+  variants:                            # "product/variant": v2 | v2_candidate | legacy (unlisted = legacy engine)
+    3_6kw/standard: v2                 # 2026-10-31: engine v2 for 3.6 kW live inspection (model_v019 deployed);
+                                       # rollback: v2_candidate (+ redeploy model_v009) or legacy
+  release:
+    automatic_pass: true               # replays of test-1 / test-2 (2026-10-31) correct -> real PASS / FAIL;
+                                       # false = TRIAL_PASS (not released) only
+  reset_pin_sha256: ""                 # optional: SHA-256 of a supervisor PIN required for Reset / recovery
+  recording: {enabled: true, fps: 15, keep_days: 7}   # every live cycle's camera frames -> workspace/
+                                       # inspection_engine/recordings/<day>/<cycle_id>.mp4 (replay a wrong cycle with
+                                       # tools/replay_engine_v2.py --model <id> --realtime --video <file>)
+  placement:
+    stable_s: 0.8                      # (calibrate) seconds still above the inverter = placed
+    measured_jitter: {shift_frac_p95: 0.035, size_frac_p95: 0.11}  # MEASURED 2026-10-31: model_v019 (YOLO11s, 960) on
+                                       # test-1 still intervals, 307 obs (p95 0.0332 / 0.1054; workspace/reports/
+                                       # box_jitter_v019.json); still = within 2x this jitter. Re-measure per model.
+    region: null                       # optional [x1,y1,x2,y2] 0-1 of the box / inverter area (context only)
+    reassociate_s: 8.0                 # a counted packet re-placed elsewhere within 8 s (one box diagonal) = same packet
+                                       # (test-2: P5 counted in the palm, then put in the top slot 5.5 s later)
+    infer_hidden_placement: true       # confirmed packet vanishing inside the box (top slot / under foam) = placed,
+    hidden_confirm_s: 2.0              # flagged "inferred" in the evidence (test-2: P1 invisible in the top slot)
+  variant_settings:                    # product-specific recognition rules (no packet names in the engine code)
+    3_6kw/standard:
+      auto_complete_s: 1.5             # cycle closes 1.5 s after the 6th packet is confirmed (production pace)
+      identity: {window: 15, min_votes: 6, min_share: 0.75}   # ~1 s of agreeing frames at live speed (13-19 fps);
+                                       # 3 votes = 0.2 s let a fleeting P1/P2/P3 label lock the identity (2026-11-02)
+      recognition:
+        no_identity_in_hand: [P2_3.6kw, P3_3.6kw]   # look-alike connectors: identity only when placed
+        lookalike_classes: [P2_3.6kw, P3_3.6kw]
+        lookalike_classifier:           # CPU MobileNetV3-Small P2/P3/OTHER (tools/p2p3_specialist/train.py)
+          mode: correct                  # auto-correction: a confident P2<->P3 answer replaces the detector's;
+                                         # unsure -> detector vote; OTHER -> no vote (authoritative needs calibration)
+          checkpoint: inspection_engine/specialists/3_6kw_standard/p2p3_specialist.pt   # relative to workspace
+          threads: 2
+          device: cpu
+  box:
+    clear_s: 2.0                       # placement area clear this long after a cycle ...
+    require_operator_confirmation: true   # ... plus the operator's "Box removed" (camera cannot see hidden packets)
+
+annotation:                            # dataset annotation rules (never used by live inspection / PASS-FAIL)
+  held_not_allowed:                    # "product/variant": classes that must not be boxed with "in hand" (key G)
+    3_6kw/standard: [P2_3.6kw, P3_3.6kw]   # P2/P3 are recognised only above the inverter (2026-10-31)
+
+camera:
+  default_index: 0
+
+live:
+  uncertain_margin: 0.15               # detections within this margin below a recipe's min confidence are UNCERTAIN
+                                       # (image mode); tentative tracks of missing packets are UNCERTAIN (live mode)
+  min_covisible_frames: 5              # quantity > 1: N packets count only when N separate tracks were seen together
+                                       # for this many AI frames (POC2's duplicate rule, generalised)
+
+benchmark:                             # ASSUMED limits - confirm with the line's real cycle time (see README)
+  max_image_latency_ms: 1000           # still-image inspection, decode -> verdict
+  min_live_ai_fps: 5                   # sustained AI frames/s during a live cycle
+  max_finish_latency_ms: 500           # FINISH -> PASS/FAIL
+  max_cpu_percent: 90                  # process CPU (all cores = 100 %)

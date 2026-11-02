@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block subtitle %}Candidates stay separate from production — only an approved, compatible model can be deployed; previous approved versions stay recoverable{% endblock %}
+{% block content %}
+<section class="card" id="deployed"></section>
+<div class="card mt" id="tabs-host"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/models.js') }}"></script>{% endblock %}

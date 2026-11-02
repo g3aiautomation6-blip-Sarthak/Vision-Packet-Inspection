@@ -1,0 +1,915 @@
+{
+ "note": "Categories are separate: VALIDATION (V2 val stills, not trained on), UNSEEN TEST (never trained on or used to choose the configuration; used to prefer this final retrain over the pre-registered select checkpoint B1).",
+ "crop_level": {
+  "VALIDATION (V2 val stills)": {
+   "all": {
+    "n": 280,
+    "acc": 0.975,
+    "p2_precision": 0.9521,
+    "p2_recall": 1.0,
+    "p3_precision": 1.0,
+    "p3_recall": 0.9504,
+    "P2->P3": 0,
+    "P3->P2": 7,
+    "loss": 0.0728
+   },
+   "product": {
+    "10kw": {
+     "n": 122,
+     "acc": 0.959,
+     "p2_precision": 0.9231,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 0.9194,
+     "P2->P3": 0,
+     "P3->P2": 5,
+     "loss": 0.096
+    },
+    "3.6kw": {
+     "n": 110,
+     "acc": 0.9818,
+     "p2_precision": 0.9643,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 0.9643,
+     "P2->P3": 0,
+     "P3->P2": 2,
+     "loss": 0.0657
+    },
+    "5.4kw": {
+     "n": 48,
+     "acc": 1.0,
+     "p2_precision": 1.0,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0303
+    }
+   },
+   "video": {},
+   "condition": {
+    "bag": {
+     "n": 280,
+     "acc": 0.975,
+     "p2_precision": 0.9521,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 0.9504,
+     "P2->P3": 0,
+     "P3->P2": 7,
+     "loss": 0.0728
+    },
+    "lengthwise(horizontal)": {
+     "n": 111,
+     "acc": 1.0,
+     "p2_precision": 1.0,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0277
+    },
+    "normal": {
+     "n": 174,
+     "acc": 0.9885,
+     "p2_precision": 0.98,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 0.9737,
+     "P2->P3": 0,
+     "P3->P2": 2,
+     "loss": 0.0504
+    },
+    "orientation_unclear": {
+     "n": 43,
+     "acc": 1.0,
+     "p2_precision": 1.0,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0329
+    },
+    "rotated(diagonal)": {
+     "n": 63,
+     "acc": 0.9206,
+     "p2_precision": 0.8276,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 0.8718,
+     "P2->P3": 0,
+     "P3->P2": 5,
+     "loss": 0.1621
+    },
+    "upright(vertical)": {
+     "n": 63,
+     "acc": 0.9683,
+     "p2_precision": 0.9487,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 0.9231,
+     "P2->P3": 0,
+     "P3->P2": 2,
+     "loss": 0.0903
+    }
+   }
+  },
+  "UNSEEN TEST (5.4kw_test03 + 3.6kw_03, audited labels)": {
+   "all": {
+    "n": 58,
+    "acc": 0.9483,
+    "p2_precision": 0.9091,
+    "p2_recall": 0.8333,
+    "p3_precision": 0.9574,
+    "p3_recall": 0.9783,
+    "P2->P3": 2,
+    "P3->P2": 1,
+    "loss": 0.1325
+   },
+   "product": {
+    "3.6kw": {
+     "n": 28,
+     "acc": 0.9286,
+     "p2_precision": 1.0,
+     "p2_recall": 0.75,
+     "p3_precision": 0.9091,
+     "p3_recall": 1.0,
+     "P2->P3": 2,
+     "P3->P2": 0,
+     "loss": 0.1371
+    },
+    "5.4kw": {
+     "n": 30,
+     "acc": 0.9667,
+     "p2_precision": 0.8,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 0.9615,
+     "P2->P3": 0,
+     "P3->P2": 1,
+     "loss": 0.1281
+    }
+   },
+   "video": {
+    "3.6kw/3.6kw_Videos/3.6kw_03.mp4": {
+     "n": 28,
+     "acc": 0.9286,
+     "p2_precision": 1.0,
+     "p2_recall": 0.75,
+     "p3_precision": 0.9091,
+     "p3_recall": 1.0,
+     "P2->P3": 2,
+     "P3->P2": 0,
+     "loss": 0.1371
+    },
+    "5.4kw/5.4kw_Videos/5.4kw_test03.mp4": {
+     "n": 30,
+     "acc": 0.9667,
+     "p2_precision": 0.8,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 0.9615,
+     "P2->P3": 0,
+     "P3->P2": 1,
+     "loss": 0.1281
+    }
+   },
+   "condition": {
+    "bag": {
+     "n": 58,
+     "acc": 0.9483,
+     "p2_precision": 0.9091,
+     "p2_recall": 0.8333,
+     "p3_precision": 0.9574,
+     "p3_recall": 0.9783,
+     "P2->P3": 2,
+     "P3->P2": 1,
+     "loss": 0.1325
+    },
+    "lengthwise(horizontal)": {
+     "n": 18,
+     "acc": 1.0,
+     "p2_precision": null,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0623
+    },
+    "normal": {
+     "n": 25,
+     "acc": 1.0,
+     "p2_precision": null,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0507
+    },
+    "occluded": {
+     "n": 21,
+     "acc": 0.8571,
+     "p2_precision": 0.8,
+     "p2_recall": 0.6667,
+     "p3_precision": 0.875,
+     "p3_recall": 0.9333,
+     "P2->P3": 2,
+     "P3->P2": 1,
+     "loss": 0.2802
+    },
+    "orientation_unclear": {
+     "n": 5,
+     "acc": 1.0,
+     "p2_precision": null,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0517
+    },
+    "rotated(diagonal)": {
+     "n": 18,
+     "acc": 0.8889,
+     "p2_precision": 1.0,
+     "p2_recall": 0.8333,
+     "p3_precision": 0.75,
+     "p3_recall": 1.0,
+     "P2->P3": 2,
+     "P3->P2": 0,
+     "loss": 0.1562
+    },
+    "upright(vertical)": {
+     "n": 17,
+     "acc": 0.9412,
+     "p2_precision": 0.0,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 0.9412,
+     "P2->P3": 0,
+     "P3->P2": 1,
+     "loss": 0.2054
+    }
+   }
+  },
+  "UNSEEN TEST (older 3.6 kW recording, non-audited labels)": {
+   "all": {
+    "n": 26,
+    "acc": 1.0,
+    "p2_precision": 1.0,
+    "p2_recall": 1.0,
+    "p3_precision": 1.0,
+    "p3_recall": 1.0,
+    "P2->P3": 0,
+    "P3->P2": 0,
+    "loss": 0.0433
+   },
+   "product": {
+    "3.6kw": {
+     "n": 26,
+     "acc": 1.0,
+     "p2_precision": 1.0,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0433
+    }
+   },
+   "video": {
+    "older_3.6kw_recording": {
+     "n": 26,
+     "acc": 1.0,
+     "p2_precision": 1.0,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0433
+    }
+   },
+   "condition": {
+    "bag": {
+     "n": 26,
+     "acc": 1.0,
+     "p2_precision": 1.0,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0433
+    },
+    "lengthwise(horizontal)": {
+     "n": 4,
+     "acc": 1.0,
+     "p2_precision": null,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0316
+    },
+    "normal": {
+     "n": 13,
+     "acc": 1.0,
+     "p2_precision": null,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.034
+    },
+    "occluded": {
+     "n": 1,
+     "acc": 1.0,
+     "p2_precision": null,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0227
+    },
+    "orientation_unclear": {
+     "n": 11,
+     "acc": 1.0,
+     "p2_precision": 1.0,
+     "p2_recall": 1.0,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0577
+    },
+    "rotated(diagonal)": {
+     "n": 2,
+     "acc": 1.0,
+     "p2_precision": null,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.0245
+    },
+    "upright(vertical)": {
+     "n": 9,
+     "acc": 1.0,
+     "p2_precision": null,
+     "p2_recall": null,
+     "p3_precision": 1.0,
+     "p3_recall": 1.0,
+     "P2->P3": 0,
+     "P3->P2": 0,
+     "loss": 0.035
+    }
+   }
+  }
+ },
+ "crop_level_BASELINE_for_comparison": {
+  "VALIDATION (V2 val stills)": {
+   "n": 280,
+   "acc": 0.9643,
+   "p2_precision": 0.9448,
+   "p2_recall": 0.9856,
+   "p3_precision": 0.9852,
+   "p3_recall": 0.9433,
+   "P2->P3": 2,
+   "P3->P2": 8,
+   "loss": 0.1015
+  },
+  "UNSEEN TEST (5.4kw_test03 + 3.6kw_03, audited labels)": {
+   "n": 58,
+   "acc": 0.9138,
+   "p2_precision": 0.8889,
+   "p2_recall": 0.6667,
+   "p3_precision": 0.9184,
+   "p3_recall": 0.9783,
+   "P2->P3": 4,
+   "P3->P2": 1,
+   "loss": 0.2518
+  },
+  "UNSEEN TEST (older 3.6 kW recording, non-audited labels)": {
+   "n": 26,
+   "acc": 1.0,
+   "p2_precision": 1.0,
+   "p2_recall": 1.0,
+   "p3_precision": 1.0,
+   "p3_recall": 1.0,
+   "P2->P3": 0,
+   "P3->P2": 0,
+   "loss": 0.0388
+  }
+ },
+ "diagnostic_tracks": {
+  "3.6kw_03/track004": {
+   "truth": "P2",
+   "frames": 45,
+   "mean_p3": 0.124,
+   "frac_says_P3": 0.044,
+   "conditions": [
+    "bag",
+    "lengthwise",
+    "occluded"
+   ],
+   "frame_acc": 0.956
+  },
+  "3.6kw_03/track005": {
+   "truth": "P3",
+   "frames": 109,
+   "mean_p3": 0.92,
+   "frac_says_P3": 0.982,
+   "conditions": [
+    "bag",
+    "rotated",
+    "occluded"
+   ],
+   "frame_acc": 0.982
+  },
+  "5.4kw_test03/track006": {
+   "truth": "P3",
+   "frames": 86,
+   "mean_p3": 0.974,
+   "frac_says_P3": 1.0,
+   "conditions": [
+    "bag",
+    "rotated",
+    "occluded"
+   ],
+   "frame_acc": 1.0
+  },
+  "5.4kw_test03/track007": {
+   "truth": "NOT_P2P3",
+   "frames": 59,
+   "mean_p3": 0.079,
+   "frac_says_P3": 0.017,
+   "conditions": [
+    "bag",
+    "rotated",
+    "occluded"
+   ]
+  },
+  "5.4kw_test03/track008": {
+   "truth": "P2",
+   "frames": 13,
+   "mean_p3": 0.022,
+   "frac_says_P3": 0.0,
+   "conditions": [
+    "bag",
+    "lengthwise"
+   ],
+   "frame_acc": 1.0
+  }
+ },
+ "diagnostic_tracks_BASELINE": {
+  "3.6kw_03/track004": {
+   "truth": "P2",
+   "frames": 45,
+   "mean_p3": 0.276,
+   "frac_says_P3": 0.222,
+   "conditions": [
+    "bag",
+    "lengthwise",
+    "occluded"
+   ],
+   "frame_acc": 0.778
+  },
+  "3.6kw_03/track005": {
+   "truth": "P3",
+   "frames": 109,
+   "mean_p3": 0.87,
+   "frac_says_P3": 0.963,
+   "conditions": [
+    "bag",
+    "rotated",
+    "occluded"
+   ],
+   "frame_acc": 0.963
+  },
+  "5.4kw_test03/track006": {
+   "truth": "P3",
+   "frames": 86,
+   "mean_p3": 0.877,
+   "frac_says_P3": 0.942,
+   "conditions": [
+    "bag",
+    "rotated",
+    "occluded"
+   ],
+   "frame_acc": 0.942
+  },
+  "5.4kw_test03/track007": {
+   "truth": "NOT_P2P3",
+   "frames": 59,
+   "mean_p3": 0.778,
+   "frac_says_P3": 0.847,
+   "conditions": [
+    "bag",
+    "rotated",
+    "occluded"
+   ]
+  },
+  "5.4kw_test03/track008": {
+   "truth": "P2",
+   "frames": 13,
+   "mean_p3": 0.751,
+   "frac_says_P3": 0.923,
+   "conditions": [
+    "bag",
+    "lengthwise"
+   ],
+   "frame_acc": 0.077
+  }
+ },
+ "pipeline_level": {
+  "VALIDATION (V2 val stills)": {
+   "matched_p2p3_detections": 302,
+   "yolo_alone_acc": 0.9371,
+   "BASELINE_specialist_alone_acc": 0.9768,
+   "V2_specialist_alone_acc": 0.9934,
+   "BASELINE_fused_acc": 0.9901,
+   "V2_fused_acc": 1.0,
+   "BASELINE_fused_wrong": 3,
+   "V2_fused_wrong": 0,
+   "BASELINE_fused_confidently_wrong": 1,
+   "V2_fused_confidently_wrong": 0,
+   "yolo_wrong": 19,
+   "yolo_p2p3_on_other_packet": 0,
+   "per_product": {
+    "10kw": {
+     "yolo": "131/136",
+     "BASELINE": "136/136",
+     "NEW": "136/136"
+    },
+    "3.6kw": {
+     "yolo": "100/114",
+     "BASELINE": "111/114",
+     "NEW": "114/114"
+    },
+    "5.4kw": {
+     "yolo": "52/52",
+     "BASELINE": "52/52",
+     "NEW": "52/52"
+    }
+   }
+  },
+  "UNSEEN TEST (labelled frames of 5.4kw_test03 + 3.6kw_03)": {
+   "matched_p2p3_detections": 42,
+   "yolo_alone_acc": 0.6429,
+   "BASELINE_specialist_alone_acc": 0.881,
+   "V2_specialist_alone_acc": 0.9524,
+   "BASELINE_fused_acc": 0.881,
+   "V2_fused_acc": 1.0,
+   "BASELINE_fused_wrong": 5,
+   "V2_fused_wrong": 0,
+   "BASELINE_fused_confidently_wrong": 4,
+   "V2_fused_confidently_wrong": 0,
+   "yolo_wrong": 15,
+   "yolo_p2p3_on_other_packet": 15,
+   "per_product": {
+    "3.6kw": {
+     "yolo": "26/27",
+     "BASELINE": "26/27",
+     "NEW": "27/27"
+    },
+    "5.4kw": {
+     "yolo": "1/15",
+     "BASELINE": "11/15",
+     "NEW": "15/15"
+    }
+   }
+  }
+ },
+ "end_to_end_unseen_videos": {
+  "3.6kw_03.mp4 | YOLO only": {
+   "result": "PASS",
+   "reasons": [],
+   "tracks(final, frames, corrections)": [
+    [
+     "P6",
+     137,
+     []
+    ],
+    [
+     "P5",
+     285,
+     []
+    ],
+    [
+     "P4",
+     244,
+     []
+    ],
+    [
+     "P2",
+     121,
+     [
+      "P1->P2"
+     ]
+    ],
+    [
+     "P3",
+     111,
+     [
+      "P2->P3"
+     ]
+    ],
+    [
+     "P1",
+     46,
+     [
+      "P1->P3",
+      "P3->P1"
+     ]
+    ]
+   ],
+   "specialist": "disabled in config"
+  },
+  "3.6kw_03.mp4 | BASELINE": {
+   "result": "PASS",
+   "reasons": [],
+   "tracks(final, frames, corrections)": [
+    [
+     "P6",
+     137,
+     []
+    ],
+    [
+     "P5",
+     285,
+     []
+    ],
+    [
+     "P4",
+     244,
+     []
+    ],
+    [
+     "P2",
+     121,
+     [
+      "P1->P2"
+     ]
+    ],
+    [
+     "P3",
+     111,
+     [
+      "P3->P2",
+      "P2->P3"
+     ]
+    ],
+    [
+     "P1",
+     46,
+     [
+      "P1->P3",
+      "P3->P1"
+     ]
+    ]
+   ],
+   "specialist": "loaded baseline MobileNetV3-Small specialist (not included)"
+  },
+  "3.6kw_03.mp4 | V2": {
+   "result": "PASS",
+   "reasons": [],
+   "tracks(final, frames, corrections)": [
+    [
+     "P6",
+     137,
+     []
+    ],
+    [
+     "P5",
+     285,
+     []
+    ],
+    [
+     "P4",
+     244,
+     []
+    ],
+    [
+     "P2",
+     121,
+     [
+      "P1->P2"
+     ]
+    ],
+    [
+     "P3",
+     111,
+     []
+    ],
+    [
+     "P1",
+     46,
+     [
+      "P1->P3",
+      "P3->P1"
+     ]
+    ]
+   ],
+   "specialist": "loaded models/p2_p3_specialist_v2/model.onnx"
+  },
+  "5.4kw_test03.mp4 | YOLO only": {
+   "result": "FAIL",
+   "reasons": [
+    "MISSING: P1",
+    "DUPLICATE PACKET: P2"
+   ],
+   "tracks(final, frames, corrections)": [
+    [
+     "P6",
+     127,
+     []
+    ],
+    [
+     "P7",
+     323,
+     []
+    ],
+    [
+     "P5",
+     242,
+     []
+    ],
+    [
+     "P4",
+     175,
+     []
+    ],
+    [
+     "P2",
+     100,
+     [
+      "P4->P2"
+     ]
+    ],
+    [
+     "P2",
+     74,
+     [
+      "P2->P1",
+      "P1->P2"
+     ]
+    ],
+    [
+     "P3",
+     17,
+     []
+    ]
+   ],
+   "specialist": "disabled in config"
+  },
+  "5.4kw_test03.mp4 | BASELINE": {
+   "result": "FAIL",
+   "reasons": [
+    "MISSING: P1, P2",
+    "DUPLICATE PACKET: P3"
+   ],
+   "tracks(final, frames, corrections)": [
+    [
+     "P6",
+     127,
+     []
+    ],
+    [
+     "P7",
+     323,
+     []
+    ],
+    [
+     "P5",
+     242,
+     []
+    ],
+    [
+     "P4",
+     175,
+     []
+    ],
+    [
+     "P3",
+     100,
+     [
+      "P2->P3",
+      "P3->P4",
+      "P4->P3"
+     ]
+    ],
+    [
+     "P3",
+     74,
+     [
+      "P2->P3",
+      "P3->P1",
+      "P1->P3"
+     ]
+    ],
+    [
+     "P3",
+     17,
+     []
+    ]
+   ],
+   "specialist": "loaded baseline MobileNetV3-Small specialist (not included)"
+  },
+  "5.4kw_test03.mp4 | V2": {
+   "result": "FAIL",
+   "reasons": [
+    "MISSING: P1",
+    "DUPLICATE PACKET: P2"
+   ],
+   "tracks(final, frames, corrections)": [
+    [
+     "P6",
+     127,
+     []
+    ],
+    [
+     "P7",
+     323,
+     []
+    ],
+    [
+     "P5",
+     242,
+     []
+    ],
+    [
+     "P4",
+     175,
+     []
+    ],
+    [
+     "P3",
+     100,
+     [
+      "P3->P4",
+      "P4->P3"
+     ]
+    ],
+    [
+     "P2",
+     74,
+     [
+      "P2->P1",
+      "P1->P2"
+     ]
+    ],
+    [
+     "P2",
+     17,
+     []
+    ]
+   ],
+   "specialist": "loaded models/p2_p3_specialist_v2/model.onnx"
+  }
+ },
+ "latency_cpu_onnx_2threads": {
+  "BASELINE MobileNetV3-Small (not included)": {
+   "imgsz": 160,
+   "onnx_MB": 6.1,
+   "1_crop_ms": {
+    "mean": 1.62,
+    "p95": 1.92,
+    "max": 2.79,
+    "crops_per_s": 619
+   },
+   "2_crops_ms": {
+    "mean": 2.92,
+    "p95": 3.54,
+    "max": 4.18
+   },
+   "n_calls": 366
+  },
+  "MobileNetV3-Large (models/p2_p3_specialist_v2)": {
+   "imgsz": 160,
+   "onnx_MB": 16.8,
+   "1_crop_ms": {
+    "mean": 2.94,
+    "p95": 3.33,
+    "max": 6.79,
+    "crops_per_s": 340
+   },
+   "2_crops_ms": {
+    "mean": 5.22,
+    "p95": 6.0,
+    "max": 9.34
+   },
+   "n_calls": 366
+  }
+ }
+}

@@ -1,0 +1,32 @@
+# Vision Platform runtime dependencies. Python 3.11, Windows x64, no NVIDIA GPU required.
+#   python -m venv .venv && .venv\Scripts\activate
+#   python -m pip install -r requirements.txt
+#
+# Exact versions are the ones the platform was tested with.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Web application
+Flask==3.0.3
+Werkzeug==3.1.8
+PyYAML==6.0.1
+psutil==7.2.2                  # training-process supervision, benchmark sampling
+openpyxl==3.1.5                # Excel exports
+requests==2.34.2
+
+# Camera transport (browser camera -> backend over WebRTC)
+aiortc==1.15.0
+av==17.1.0
+
+# Vision and inference
+numpy==2.4.6
+scipy==1.17.1                  # packet identity allocation
+opencv-python==5.0.0.93
+pillow==12.3.0
+torch==2.7.1+cpu
+torchvision==0.22.1+cpu
+ultralytics==8.4.128           # YOLO detector and ByteTrack
+lap==0.5.13                    # assignment solver used by ByteTrack
+openvino==2026.4.1             # preferred detector runtime (Intel integrated GPU or CPU)
+onnx==1.22.0                   # model export
+onnxslim==0.1.98               # model export
+onnxruntime==1.29.0            # fallback detector runtime, legacy P2/P3 specialist

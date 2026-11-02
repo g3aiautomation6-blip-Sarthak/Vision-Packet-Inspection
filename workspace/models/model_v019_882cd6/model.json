@@ -1,0 +1,54 @@
+{
+ "id": "model_v019_882cd6",
+ "version": 19,
+ "name": "3.6kW YOLO11s six-class (Kaggle 2026-10-31)",
+ "adapter": "ultralytics_detect",
+ "task_type": "detection",
+ "framework": "ultralytics_detect",
+ "weights": "weights.pt",
+ "md5": "4e657d94b15c2f583bde56c29d041cbb",
+ "classes": [
+  "P1_3.6kw",
+  "P2_3.6kw",
+  "P3_3.6kw",
+  "P4_3.6kw",
+  "P5_3.6kw",
+  "P6_3.6kw"
+ ],
+ "preprocessing": {
+  "imgsz": 960
+ },
+ "lineage": {},
+ "status": "approved",
+ "origin": {
+  "type": "imported",
+  "source_path": "best.pt"
+ },
+ "training_metrics": {},
+ "evaluations": [],
+ "created_at": "2026-10-31T17:36:57",
+ "created_by": "SM 464",
+ "notes": "",
+ "decisions": [
+  {
+   "action": "approve",
+   "reason": "2026-10-31 user requested deployment for live testing: Kaggle YOLO11s test set + replays of production videos test-1/test-2 correct through engine v2",
+   "model_md5": "4e657d94b15c2f583bde56c29d041cbb",
+   "model_check_id": null,
+   "model_check_status": null,
+   "model_version": 19,
+   "by": "SM 464",
+   "at": "2026-10-31T18:21:34"
+  },
+  {
+   "action": "deploy",
+   "reason": "2026-10-31 user request: YOLO11s + P2/P3 specialist, inspection engine v2. Rollback: redeploy model_v009_f9231d",
+   "product_id": "3_6kw",
+   "variant_id": "standard",
+   "model_version": 19,
+   "by": "SM 464",
+   "at": "2026-10-31T18:21:34"
+  }
+ ],
+ "architecture": "yolo11s"
+}

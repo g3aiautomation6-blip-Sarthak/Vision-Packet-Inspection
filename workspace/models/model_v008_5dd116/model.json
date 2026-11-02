@@ -1,0 +1,215 @@
+{
+ "id": "model_v008_5dd116",
+ "version": 8,
+ "name": "Candidate from dataset v8",
+ "adapter": "ultralytics_detect",
+ "task_type": "detection",
+ "framework": "ultralytics_detect",
+ "weights": "weights.pt",
+ "md5": "c7f5cdac868b0c97143e92b29454babe",
+ "classes": [
+  "P1_0_1kw",
+  "P2_0_1kw",
+  "P3_0_1kw"
+ ],
+ "preprocessing": {},
+ "lineage": {
+  "dataset_version": 8,
+  "training_job_id": "train_20261017_122115_b69f00",
+  "base_model_id": null,
+  "base_weights": "yolov8n.pt"
+ },
+ "status": "approved",
+ "origin": {
+  "type": "trained",
+  "training_job_id": "train_20261017_122115_b69f00",
+  "dataset_version": 8,
+  "base": {
+   "type": "weights",
+   "path": "C:\\Users\\SM 464\\Downloads\\try-packet-monday\\try-packet\\GPU_V2_TRAIN_PACKAGE\\yolov8n.pt",
+   "weights": "C:\\Users\\SM 464\\Downloads\\try-packet-monday\\try-packet\\GPU_V2_TRAIN_PACKAGE\\yolov8n.pt"
+  },
+  "params": {
+   "epochs": 100,
+   "imgsz": 640,
+   "batch": 4,
+   "patience": 25,
+   "threads": 4
+  }
+ },
+ "training_metrics": {
+  "epochs_trained": 79,
+  "best_epoch": {
+   "epoch": 54,
+   "precision": 0.96044,
+   "recall": 0.94444,
+   "mAP50": 0.98576,
+   "mAP50-95": 0.56005
+  },
+  "last_epoch": {
+   "epoch": 79,
+   "precision": 0.88318,
+   "recall": 0.90278,
+   "mAP50": 0.9504,
+   "mAP50-95": 0.52948
+  },
+  "note": "validation-split metrics computed by Ultralytics during training (not an acceptance test)",
+  "train_seconds": 4464
+ },
+ "evaluations": [
+  {
+   "id": "eval_20261017_133703_beb181",
+   "at": "2026-10-17T13:37:03",
+   "scope": "Dataset v8 (val+test)",
+   "scope_type": "dataset_version",
+   "passed": false,
+   "status": "INSUFFICIENT_EVIDENCE"
+  },
+  {
+   "id": "eval_20261017_140108_067581",
+   "at": "2026-10-17T14:01:08",
+   "scope": "Dataset v8 (test)",
+   "scope_type": "dataset_version",
+   "passed": false,
+   "status": "FAIL"
+  },
+  {
+   "id": "eval_20261017_140130_492751",
+   "at": "2026-10-17T14:01:30",
+   "scope": "Dataset v8 (val)",
+   "scope_type": "dataset_version",
+   "passed": false,
+   "status": "FAIL"
+  },
+  {
+   "id": "eval_20261017_140149_f7cedb",
+   "at": "2026-10-17T14:01:49",
+   "scope": "Dataset v8 (test)",
+   "scope_type": "dataset_version",
+   "passed": false,
+   "status": "FAIL"
+  },
+  {
+   "id": "eval_20261017_140232_1bd4bf",
+   "at": "2026-10-17T14:02:32",
+   "scope": "Dataset v8 (val)",
+   "scope_type": "dataset_version",
+   "passed": false,
+   "status": "FAIL"
+  },
+  {
+   "id": "eval_20261017_142036_fd8099",
+   "at": "2026-10-17T14:20:36",
+   "scope": "Dataset v8 (test)",
+   "scope_type": "dataset_version",
+   "passed": false,
+   "status": "FAIL"
+  },
+  {
+   "id": "eval_20261019_094530_283882",
+   "at": "2026-10-19T09:45:30",
+   "scope": "Dataset v8 (test)",
+   "scope_type": "dataset_version",
+   "passed": false,
+   "status": "FAIL",
+   "rules_version": 3,
+   "acceptance_profile": "precision_recall_balance_v1",
+   "splits": [
+    "test"
+   ],
+   "pipeline": "YOLO + MobileNet identity verification (product)"
+  },
+  {
+   "id": "eval_20261019_095931_c79d0e",
+   "at": "2026-10-19T09:59:31",
+   "scope": "Dataset v8 (test)",
+   "scope_type": "dataset_version",
+   "passed": false,
+   "status": "FAIL",
+   "rules_version": 3,
+   "acceptance_profile": "precision_recall_balance_v1",
+   "splits": [
+    "test"
+   ],
+   "pipeline": "YOLO only"
+  }
+ ],
+ "created_at": "2026-10-17T13:35:42",
+ "created_by": "SM 464",
+ "notes": "",
+ "decisions": [
+  {
+   "action": "approve",
+   "reason": "approved in Model Registry",
+   "model_md5": "c7f5cdac868b0c97143e92b29454babe",
+   "model_check_id": "eval_20261019_095931_c79d0e",
+   "model_check_status": "WARNING",
+   "model_version": 8,
+   "by": "SM 464",
+   "at": "2026-10-23T09:19:02"
+  },
+  {
+   "action": "deploy",
+   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
+   "product_id": "0_1kw",
+   "variant_id": "standard",
+   "model_version": 8,
+   "by": "SM 464",
+   "at": "2026-10-23T09:19:31"
+  },
+  {
+   "action": "deploy",
+   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
+   "product_id": "0_1kw",
+   "variant_id": "standard",
+   "model_version": 8,
+   "by": "SM 464",
+   "at": "2026-10-23T09:19:41"
+  },
+  {
+   "action": "deploy",
+   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
+   "product_id": "0_1kw",
+   "variant_id": "standard",
+   "model_version": 8,
+   "by": "SM 464",
+   "at": "2026-10-23T09:19:45"
+  },
+  {
+   "action": "deploy",
+   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
+   "product_id": "0_1kw",
+   "variant_id": "standard",
+   "model_version": 8,
+   "by": "SM 464",
+   "at": "2026-10-23T09:19:46"
+  },
+  {
+   "action": "deploy",
+   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
+   "product_id": "0_1kw",
+   "variant_id": "standard",
+   "model_version": 8,
+   "by": "SM 464",
+   "at": "2026-10-23T09:19:56"
+  }
+ ],
+ "weights_classes": [
+  "P1_0_1kw",
+  "P2_0_1kw",
+  "P3_0_1kw"
+ ],
+ "class_mappings": [
+  {
+   "mapping": {},
+   "previous": [
+    "P1_0_1kw",
+    "P2_0_1kw",
+    "P3_0_1kw"
+   ],
+   "reason": "its a own packet",
+   "by": "SM 464",
+   "at": "2026-10-17T16:04:29"
+  }
+ ]
+}

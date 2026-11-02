@@ -1,0 +1,48 @@
+# Training configuration (Kaggle GPU). Change one thing at a time and compare on the SAME validation split; the test
+# split is evaluated once, at the end, against qualification_criteria.yaml (never used to choose anything).
+seed: 0
+detector:                       # Ultralytics YOLO11, pretrained COCO checkpoint (ultralytics 8.3.x, requirements.txt)
+  model: yolo11s.pt             # the required detector; train_detector.py refuses any other model family
+  required_family: yolo11
+  imgsz: 1024                   # small distinguishing parts (pins, rings) need resolution; 1280 if the GPU allows
+  batch: auto                   # chosen from the detected GPU memory (see train_detector.py), never hard-coded
+  epochs: 150
+  patience: 40                  # early stopping on VALIDATION fitness; best.pt = best validation checkpoint
+  sanity: {epochs: 3, fraction: 0.25}   # short run first: data pipeline, labels, class order, loss going down
+  # online augmentation (training images only). Offline variants (glare, shading, colour temperature, rotation)
+  # are already in detection/images/train - see manifests/augmentation.csv
+  hsv_h: 0.01
+  hsv_s: 0.4
+  hsv_v: 0.35
+  degrees: 15.0                 # realistic hand tilt only
+  translate: 0.08
+  scale: 0.3
+  perspective: 0.0003           # mild camera perspective
+  fliplr: 0.0                   # a mirrored packet is not a physically possible view
+  flipud: 0.0
+  mosaic: 0.8
+  close_mosaic: 20
+classifier:                     # torchvision MobileNetV3-Large on the packet crops (the platform's verifier format)
+  arch: mobilenet_v3_large
+  imgsz_candidates: [224, 320, 384]   # compared on VALIDATION macro F1; the best is exported
+  crop_pad: 0.15                # already applied to the exported crops; written to config.json
+  epochs: 40
+  patience: 8
+  batch: 32
+  lr: 0.0005
+  class_sampling:               # class-aware sampler: training presentations relative to the other classes
+    P3_kw: 1.75                 # P3 is confused with P2
+  augment:                      # training crops only, identity-preserving
+    rotation_deg: 15
+    hflip: 0.0
+    vflip: 0.0
+    color_jitter: [0.3, 0.3, 0.25, 0.02]   # brightness, contrast, saturation, hue
+    grayscale_p: 0.25           # shape, not colour
+    lowres_p: 0.3               # packet as small as the station camera sees it (80-200 px)
+    jpeg_p: 0.5
+    glare_p: 0.3                # soft specular highlight on the plastic (screen blend, never a white patch)
+    shade_p: 0.3                # uneven illumination
+  label_smoothing: 0.05
+  reject:                       # uncertainty path, fixed on VALIDATION only
+    class_precision: 0.95       # per-class minimum confidence so that validation precision >= this
+    margin: 0.15                # top-1 minus top-2 probability below this -> UNCERTAIN

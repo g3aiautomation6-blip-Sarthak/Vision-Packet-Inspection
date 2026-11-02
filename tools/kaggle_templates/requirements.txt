@@ -1,0 +1,8 @@
+# Kaggle GPU image already has torch / torchvision / CUDA; these are added on top.
+# Ultralytics is pinned to the 8.3 series: YOLO11 (yolo11s.pt) is its native model family and its AMP check uses
+# yolo11n.pt - newer 8.4+ releases default to / download YOLO26 checkpoints.
+ultralytics>=8.3.0,<8.4
+onnx>=1.15
+onnxruntime-gpu>=1.17
+opencv-python-headless>=4.8
+pyyaml>=6

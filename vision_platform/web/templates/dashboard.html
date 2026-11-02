@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block subtitle %}Products in inspection, today's results and models{% endblock %}
+{% block content %}
+<div id="setup"></div>
+<div id="attention"></div>
+<section class="grid grid-kpi dash-kpis" id="kpis"></section>
+<section class="mt">
+  <div class="dash-head"><h2>Products</h2><a class="btn btn-sm" href="/products">Manage</a></div>
+  <div class="dash-products" id="tasks"></div>
+</section>
+<div class="grid dash-split mt">
+  <section class="card">
+    <div class="card-h"><h2>Today's cycles</h2><a class="btn btn-sm" href="/reports#tab=records">All records</a></div>
+    <div class="card-b flush" id="records"></div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Models</h2><a class="btn btn-sm" href="/models">Registry</a></div>
+    <div class="card-b flush" id="models"></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

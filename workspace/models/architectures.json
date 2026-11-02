@@ -1,0 +1,74 @@
+{
+ "f1f97118e84bcb99be5ae7cdf61d34fc": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "f8259bf4e534e3370993a6e85dbe0ba7": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "6301de6295b69eef7c95d3f060ee8117": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "511d707391e41d7035bb07416dd365e7": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "83e1b2939c4864540545ab29d6848d45": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "b311478e548fbec143056cc2232c6a5e": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "07099e701cea39c4a38284e7024172b4": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "763a963cfb09299edd1d704f180164e8": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "6e0c0019a2ddf3c5acd0499457b21916": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "c7f5cdac868b0c97143e92b29454babe": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "9a03627f71c1d115d9e446324f4d8625": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ },
+ "b2a095ae00bd64e0bb5cdb9720c4d80e": {
+  "architecture": "yolov8n",
+  "family": "yolov8",
+  "scale": "n",
+  "how": "structure"
+ }
+}

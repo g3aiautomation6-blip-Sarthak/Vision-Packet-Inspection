@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block subtitle %}Operational settings (validated) — acceptance and evidence criteria are governed and shown read-only{% endblock %}
+{% block content %}
+<div class="grid grid-2 settings-grid">
+  <section class="card" style="grid-row: span 2"><div class="card-h"><h2>Platform defaults</h2></div><div class="card-b" id="editable"></div></section>
+  <section class="card"><div class="card-h"><h2>This product</h2></div><div class="card-b" id="product-settings"></div></section>
+  <section class="card"><div class="card-h"><h2>Installation</h2></div><div class="card-b" id="install"></div></section>
+  <section class="card" style="grid-column: 1 / -1"><div class="card-h"><h2>Platform capabilities</h2></div><div class="card-b" id="caps"></div></section>
+  <section class="card" style="grid-column: 1 / -1"><div class="card-h"><h2>Governed criteria (read-only)</h2></div><div class="card-b" id="governed"></div></section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/settings.js') }}"></script>{% endblock %}

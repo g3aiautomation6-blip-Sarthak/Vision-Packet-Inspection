@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block subtitle %}Reports, inspection history (daily CSV), training logs, audit trail, application log, workspace health and backups{% endblock %}
+{% block content %}
+<div class="card" id="tabs-host"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/reports.js') }}"></script>{% endblock %}
