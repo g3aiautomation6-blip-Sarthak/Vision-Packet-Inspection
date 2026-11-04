@@ -8,6 +8,8 @@
   area change) for `stable_s` seconds - not a fixed guess; the region (if configured) is context only.
 * Seeing a packet in the hand is never a transfer; a packet that leaves the view while moving is REJECTED (reported,
   not counted); a stable packet whose identity never resolves is UNKNOWN (unresolved -> the cycle cannot PASS).
+* Seen mode (`placement.mode: seen`): a packet counts as soon as its identity has the votes, wherever it is and whether
+  it moves or not; nothing has to be still, so nothing can be "placed but unresolved" just for leaving the view.
 * Hidden placement (optional, `placement.infer_hidden_placement`): a packet whose identity was CONFIRMED and that
   disappears INSIDE the view (not at the frame edge), was not just relabelled (another track on its spot within
   `relabel_window_s` of its last sighting) and is not seen again for `hidden_confirm_s` was put into a slot
@@ -20,6 +22,7 @@
 from __future__ import annotations
 
 from . import contracts as C
+from .size_check import calibrated_frame, measure_long_side
 from .physical import COUNTED, DUPLICATE, UNCERTAIN, UNEXPECTED, PhysicalRegistry, signature
 from .tracking import center, diag, iou
 
@@ -28,6 +31,7 @@ class TransferEventProcessor:
     def __init__(self, cfg, identity, router, required=None):
         p = cfg["placement"]
         self.region = p["region"]
+        self.seen = p.get("mode") == "seen"
         self.stable_s = p["stable_s"]
         jm = p["measured_jitter"]
         self.max_shift = p["stable_shift_frac"] if p["stable_shift_frac"] is not None else p["jitter_margin"] * jm["shift_frac_p95"]
@@ -38,15 +42,19 @@ class TransferEventProcessor:
         self.relabel_s = p.get("relabel_window_s", 0.5)    # another label on the spot this soon = same object
         self.pending_hidden = []           # [(track, identity, lost_t)] waiting for hidden_confirm_s
         self._pending_resolved = []
-        self._uncertain, self._announced = set(), {}
+        self._uncertain, self._announced, self._reported_track = set(), {}, {}
         self.identity, self.router = identity, router
         self.registry = PhysicalRegistry(cfg, required or {})
         self.min_votes = cfg["identity"]["min_votes"]
-        self.unknown_min_conf = p.get("unknown_min_conf", 0.0)  # a still box never above this is noise, not a packet
+        self.size_checks = cfg.get("size_checks") or {}
+        self.part_lengths = {}             # this frame's length of parts recognised by colour and shape
+        # a still box is a possible packet only with this confidence for this many frames: faint boxes are noise
+        self.unknown_min_conf, self.unknown_min_frames = p.get("unknown_min_conf", 0.0), p.get("unknown_min_frames", 1)
 
     def reset(self):
         self.registry.reset()
         self.pending_hidden, self._pending_resolved, self._uncertain, self._announced = [], [], set(), {}
+        self._reported_track = {}
 
     def _near_edge(self, box, frame_wh):
         w, h = frame_wh
@@ -63,15 +71,17 @@ class TransferEventProcessor:
         return x1 * w <= cx <= x2 * w and y1 * h <= cy <= y2 * h
 
     def stable(self, track, t):
-        """Still for stable_s: every box of the last stable_s seconds within the jitter bounds of the newest one."""
+        """Still for stable_s (a part with a size check: its own still_s): every box of that time within the jitter
+        bounds of the newest one."""
         hist = track.history
-        if t - hist[0][0] < self.stable_s:
+        stable_s = self.size_checks.get(hist[-1][2], {}).get("still_s", self.stable_s)
+        if t - hist[0][0] < stable_s:
             return False
         ref = hist[-1][1]
         d, ra = max(diag(ref), 1.0), max((ref[2] - ref[0]) * (ref[3] - ref[1]), 1.0)
         rc = center(ref)
-        window = [h for h in hist if t - h[0] <= self.stable_s]
-        if len(window) < 2 or window[-1][0] - window[0][0] < 0.5 * self.stable_s:
+        window = [h for h in hist if t - h[0] <= stable_s]
+        if len(window) < 2 or window[-1][0] - window[0][0] < 0.5 * stable_s:
             return False                                   # too few observations to call it still
         for _, b, _, _ in window:
             c = center(b)
@@ -92,6 +102,11 @@ class TransferEventProcessor:
                                    "pid": None}
             out.append(("packet.detected", {"track_id": tr.track_id, "class_name": tr.history[0][2],
                                             "conf": round(tr.history[0][3], 3)}))
+        if self.seen:                                      # known before any new track asks "is that packet out of view?"
+            for tr, _ in matched:
+                e = reg.get(tr.meta["transfer"]["pid"])
+                if e is not None:
+                    e.seen_now = True
         still = []
         for tr, ident, lt in self.pending_hidden:          # hidden-placement candidates
             if any(d.class_name == ident and d.conf >= self.router.min_conf for _, d in matched):
@@ -107,8 +122,12 @@ class TransferEventProcessor:
         self.pending_hidden = still
         for tr, det in matched:
             st = tr.meta["transfer"]
+            if det.class_name in self.part_lengths:        # the frames that show the part still also give its length
+                st.setdefault("lengths", []).append((t, self.part_lengths[det.class_name]))
+                del st["lengths"][:-60]
             inside = self.in_region(tr.box, frame_wh)
             placed = inside and self.stable(tr, t)
+            counts_here = placed or (self.seen and inside)
             sig_fn = (lambda b=det.box: signature(crop_for(b))) if crop_for else None
             spot = reg.find_spot(det.box, t, sig_fn) if inside else None
             prev = st["state"]
@@ -122,7 +141,7 @@ class TransferEventProcessor:
             if len(tr.history) >= 2 and st["state"] == C.DETECTED:
                 st["state"] = C.TRACKED
             # a box on a registered spot is that packet lying there, whichever track or label it comes with
-            on_place = placed or spot is not None
+            on_place = counts_here or spot is not None
             vote = self.router.vote(det, on_place, t, (lambda b=det.box: crop_for(b)) if crop_for else None)
             self.identity.add_vote(tr, vote)
             status, ident = self.identity.state(tr)
@@ -131,13 +150,15 @@ class TransferEventProcessor:
                 out.append(("packet.identity_confirmed", {"track_id": tr.track_id, "identity": ident,
                                                           "context": vote["context"]}))
             linked = reg.get(st["pid"]) if st.get("pid") else None
-            if spot is None and linked is not None and placed:
+            if spot is None and linked is not None and counts_here:
                 spot = linked                              # the same track settled elsewhere: the packet was moved
             if spot is not None:
                 self._link(tr, spot, det, vote, t, sig_fn, out)
+                if placed:
+                    self._measure(spot, det, t, frame_wh, crop_for)
             elif linked is not None:
                 linked.last_seen, linked.seen_now = t, True  # carried again: same packet, no evidence while moving
-            elif placed:
+            elif counts_here:
                 votes = [v for v in self.identity.evidence(tr)["votes"] if v["accepted"] and v["identity"]]
                 if len(votes) >= self.min_votes:
                     self._register(tr, t, sig_fn=sig_fn)
@@ -171,8 +192,45 @@ class TransferEventProcessor:
         self._publish(t, out)
         return out
 
+    def _measure(self, e, det, t, frame_wh, crop_for):
+        """Physical length of a still packet whose class has a size check (every analysed frame)."""
+        if crop_for is None or e.primary not in self.size_checks or not calibrated_frame(frame_wh, self.size_checks[e.primary]):
+            return
+        check = self.size_checks[e.primary]
+        if check.get("detect_by_color"):                   # only from a frame with the part alone and clearly visible
+            if e.primary in self.part_lengths:
+                e.sizes.append(self.part_lengths[e.primary])
+                del e.sizes[:-120]
+            return
+        x1, y1, x2, y2 = det.box                           # margin: a tight box must not cut the part's ends off
+        mx, my = 0.15 * (x2 - x1), 0.15 * (y2 - y1)
+        box = (max(0, x1 - mx), max(0, y1 - my), min(frame_wh[0], x2 + mx), min(frame_wh[1], y2 + my))
+        px = measure_long_side(crop_for(box), self.size_checks[e.primary]["color_hsv"])
+        if px is not None:
+            e.sizes.append(px / frame_wh[1])
+
+    def size_pending(self, t):
+        """A part with a size check still in view but not measured yet: its verdict is not known, wait for it."""
+        from .size_check import MIN_MEASUREMENTS
+        return any(a["identity"] in self.size_checks and len(self.registry.get(pid).sizes) < MIN_MEASUREMENTS
+                   and t - self.registry.get(pid).last_seen <= 1.0 for pid, a in self.registry.last.items())
+
+    def part_too_long(self, pid):
+        """This packet already measures above its limit (colours its box red on the video)."""
+        from .size_check import verdict
+        e = self.registry.get(pid) if pid else None
+        check = self.size_checks.get(e.primary) if e else None
+        return bool(check and verdict(e.sizes, check)["ok"] is False)
+
+    def size_results(self):
+        """{class: verdict} of the packets counted with a size check."""
+        from .size_check import verdict
+        return {a["identity"]: verdict(self.registry.get(pid).sizes, self.size_checks[a["identity"]])
+                for pid, a in self.registry.last.items()
+                if a["status"] == COUNTED and a["identity"] in self.size_checks}
+
     def _may_be_packet(self, tr):
-        return max(h[3] for h in tr.history) >= self.unknown_min_conf
+        return sum(h[3] >= self.unknown_min_conf for h in tr.history) >= self.unknown_min_frames
 
     def _link(self, tr, e, det, vote, t, sig_fn, out):
         st = tr.meta["transfer"]
@@ -198,6 +256,10 @@ class TransferEventProcessor:
             self.registry.touch(e, tr.box, t, tr.track_id, sig_fn)
         for v in votes:
             e.add(v["identity"], v["conf"], 1.0 if v["context"] == "above_inverter" else 0.5)
+        check = self.size_checks.get(e.primary)
+        if check:                                          # counted and judged at the same moment
+            still_s = check.get("still_s", self.stable_s)
+            e.sizes.extend(x for lt, x in st.get("lengths", []) if t - lt <= still_s)
         st["pid"], st["transferred"], st["state"] = e.pid, True, C.TRANSFER_CONFIRMED
         st.pop("stable_since", None)
         if st["unknown"]:
@@ -215,13 +277,15 @@ class TransferEventProcessor:
             e = reg.get(pid)
             if a["status"] == UNCERTAIN and t - e.first_t >= self.unresolved_s and pid not in self._uncertain:
                 self._uncertain.add(pid)
+                self._reported_track[pid] = e.tracks[-1] if e.tracks else None
                 out.append(("packet.unknown", {"track_id": e.tracks[-1] if e.tracks else None, "candidate": a["identity"],
                                                "physical_id": pid, "reason": "evidence split between required packets",
                                                "identity": e.evidence()}))
             elif a["status"] != UNCERTAIN and pid in self._uncertain:
                 self._uncertain.discard(pid)
-                out.append(("packet.unknown_resolved", {"track_id": e.tracks[-1] if e.tracks else None,
-                                                        "identity": a["identity"]}))
+                # seen mode: the packet may have a newer track by now, the report goes by the one it was raised under
+                track = self._reported_track.pop(pid, None) if self.seen else (e.tracks[-1] if e.tracks else None)
+                out.append(("packet.unknown_resolved", {"track_id": track, "identity": a["identity"]}))
         if alloc == reg.last:
             return
         for pid, a in alloc.items():

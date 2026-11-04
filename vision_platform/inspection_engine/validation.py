@@ -2,6 +2,7 @@
 
 PASS only when: every required identity was counted exactly its required quantity, no duplicate, no unexpected
 (wrong) identity when the recipe fails on unexpected packets, no unresolved (UNKNOWN) event, and the cycle is complete.
+An optional packet (recipe row not marked required) may be absent; when it is there every other check still applies.
 Detections, confidences and the number of boxes seen never decide. Every reason is recorded.
 """
 from __future__ import annotations
@@ -10,11 +11,19 @@ from .config import prefix_of
 from .contracts import FAIL, PASS
 
 
+def mandatory(recipe):
+    """{class: qty} of the packets that must be there: recipe["required"] holds every row, recipe["optional"] the rows
+    that may be absent."""
+    opt = recipe.get("optional") or {}
+    return {c: q for c, q in recipe["required"].items() if c not in opt}
+
+
 class ValidationEngine:
     @staticmethod
     def evaluate(cycle, recipe):
-        """cycle: CycleManager.state dict; recipe: {"required": {class: qty}, "fail_on_unexpected": bool}."""
-        req = recipe["required"]
+        """cycle: CycleManager.state dict; recipe: {"required": {class: qty} of every row, "optional": {class: qty} of
+        the rows that may be absent, "fail_on_unexpected": bool}."""
+        req = mandatory(recipe)
         counts = cycle["counts"]
         reasons = []
         missing = {c: q - counts.get(c, 0) for c, q in req.items() if counts.get(c, 0) < q}
@@ -35,6 +44,12 @@ class ValidationEngine:
         if unresolved:
             reasons.append(f"{len(unresolved)} unresolved packet identit{'y' if len(unresolved) == 1 else 'ies'} "
                            "(placed, identity not confirmed)")
+        for c, r in (cycle.get("sizes") or {}).items():
+            if r.get("ok") is False:
+                reasons.append(f"wrong {r.get('label') or prefix_of(c)} ({prefix_of(c)}): length {r['length']:.3f} "
+                               f"exceeds the limit {r['max']:.3f}")
+            elif r.get("ok") is None:                     # never a PASS on a part whose check could not be done
+                reasons.append(f"{r.get('label') or prefix_of(c)} ({prefix_of(c)}) length could not be measured")
         if cycle.get("recovered"):
             reasons.append("cycle recovered after a restart - packets placed while the engine was down are unknown")
         if str(cycle.get("closed_by") or "").startswith("reset"):
@@ -43,8 +58,10 @@ class ValidationEngine:
             reasons.append("cycle not closed")
         result = FAIL if reasons else PASS
         inferred = [prefix_of(r["identity"]) for r in cycle.get("confirmed", []) if r.get("inferred")]
+        absent = [prefix_of(c) for c in recipe.get("optional") or {} if not counts.get(c)]
         ok = "all required packets confirmed exactly once" + (
-            f" ({', '.join(inferred)} by hidden placement)" if inferred else "")
+            f" ({', '.join(inferred)} by hidden placement)" if inferred else "") + (
+            f" (optional {', '.join(absent)} not added)" if absent else "")
         return {"result": result, "inferred": inferred,
                 "reason": "; ".join(reasons) if reasons else ok,
                 "reasons": reasons, "missing": missing, "duplicates": duplicates, "unexpected": unexpected,

@@ -250,6 +250,7 @@ def test_m08_live_engine_quantities_and_adapter_path(M):
     # platform config may route the variant to inspection engine v2 (tested in tests/test_inspection_engine*.py)
     ie = M.inspection.cfg.setdefault("inspection_engine", {})
     saved_variants, ie["variants"] = ie.get("variants"), {}
+    saved_default, ie["default_engine"] = ie.get("default_engine"), "legacy"
     live = M.inspection.open_live(pid, vid)
     try:
         with pytest.raises(InspectionUnavailable):
@@ -268,7 +269,7 @@ def test_m08_live_engine_quantities_and_adapter_path(M):
         assert rows and "-PL-" in rows[0]["Engine Cycle ID"]
     finally:
         M.inspection.close_live()
-        ie["variants"] = saved_variants
+        ie["variants"], ie["default_engine"] = saved_variants, saved_default
         _p6_hidden(M, False)
 
 

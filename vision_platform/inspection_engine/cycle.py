@@ -12,7 +12,7 @@ import time
 import uuid
 
 from . import contracts as C
-from .validation import ValidationEngine
+from .validation import ValidationEngine, mandatory
 
 
 def _now():
@@ -23,7 +23,7 @@ class CycleManager:
     def __init__(self, cfg, product_id, variant_id, recipe):
         self.cfg = cfg
         self.product_id, self.variant_id = product_id, variant_id
-        self.recipe = recipe                          # {"revision", "required": {class: qty}, "fail_on_unexpected"}
+        self.recipe = recipe                          # {"revision", "required", "optional", "fail_on_unexpected"}
         self.state = None
         self.box_state = C.READY_FOR_NEXT_CYCLE
         self._clear_since = None
@@ -34,7 +34,7 @@ class CycleManager:
         self.state = {"cycle_id": f"{time.strftime('%Y%m%d')}-{uuid.uuid4().hex[:8]}" + (f"-{number}" if number else ""),
                       "product_id": self.product_id, "variant_id": self.variant_id,
                       "recipe_revision": self.recipe.get("revision"), "required": dict(self.recipe["required"]),
-                      "counts": {}, "confirmed": [], "duplicates": [], "unexpected": [], "unknown_events": [],
+                      "optional": dict(self.recipe.get("optional") or {}), "counts": {}, "confirmed": [], "duplicates": [], "unexpected": [], "unknown_events": [],
                       "rejected": [], "status": C.CYCLE_IN_PROGRESS, "started_at": _now(), "started_t": t,
                       "completed_at": None, "completed_t": None, "closed": False, "result": None, "recovered": False}
         self.box_state, self._clear_since, self.operator_confirmed = C.BOX_PRESENT, None, False
@@ -97,7 +97,10 @@ class CycleManager:
 
     def all_required_counted(self):
         s = self.state
-        return all(s["counts"].get(c, 0) >= q for c, q in s["required"].items())
+        return all(s["counts"].get(c, 0) >= q for c, q in mandatory(self.recipe).items())
+
+    def optional_outstanding(self):
+        return any(not self.state["counts"].get(c) for c in self.recipe.get("optional") or {})
 
     # ---------------------------------------------------------------- closing + validation
     def close(self, t, closed_by):

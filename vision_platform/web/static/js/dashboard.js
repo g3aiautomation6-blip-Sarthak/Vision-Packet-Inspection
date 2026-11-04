@@ -78,4 +78,12 @@ async function renderSetup(st, d) {
   };
 }
 
+$("#close-utility").onclick = async () => {
+  if (!(await confirmDialog({ title: "Close packet utility", message: "Ask the main portal to shut down the packet utility? Any running live inspection stops.", confirmText: "Close utility", danger: true }))) return;
+  try {
+    await api.post("/api/portal/shutdown");
+    toast("Shutdown requested from the main portal.");
+  } catch (e) { toastError(e, "Not closed: "); }
+};
+
 load();

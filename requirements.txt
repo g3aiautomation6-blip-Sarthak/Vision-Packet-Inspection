@@ -10,7 +10,8 @@ Flask==3.0.3
 Werkzeug==3.1.8
 PyYAML==6.0.1
 psutil==7.2.2                  # training-process supervision, benchmark sampling
-openpyxl==3.1.5                # Excel exports
+openpyxl==3.1.5                # Excel imports / reading
+XlsxWriter==3.2.0              # Excel reports (formulas stored with their values, charts)
 requests==2.34.2
 
 # Camera transport (browser camera -> backend over WebRTC)

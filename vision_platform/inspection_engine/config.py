@@ -8,8 +8,10 @@ from __future__ import annotations
 import copy
 
 DEFAULTS = {
-    "variants": {},                      # "product/variant": "v2" | "legacy" (default legacy)
+    "variants": {},                      # "product/variant": "v2" | "v2_candidate" | "legacy"
+    "default_engine": "legacy",          # engine of a variant not listed in `variants` (a product added later)
     "variant_settings": {},              # "product/variant": {...} - product-specific overrides of this dict
+    "new_product_settings": {},          # the same overrides for a variant in neither `variants` nor `variant_settings`
     "detection": {"min_conf": 0.25,      # detector floor: packet CANDIDATES
                   "nms_iou": 0.5, "agnostic_nms": True},
     "identity": {"min_conf": 0.50,       # an identity vote needs this confidence (recipe min_confidence wins)
@@ -17,6 +19,8 @@ DEFAULTS = {
     "tracking": {"match_iou": 0.25, "max_center_dist_frac": 0.6,
                  "occlusion_s": 1.5},    # (calibrate) a track survives this long without detections
     "placement": {
+        "mode": "placed",                # placed: counted when still above the inverter (transfer.py)
+                                         # seen: counted as soon as the model has confirmed it in view
         "region": None,                  # optional [x1,y1,x2,y2] (0-1, frame-relative) of the box / inverter area:
                                          # CONTEXT only - a box inside it is not counted for being there
         "stable_s": 0.8,                 # (calibrate) still for this long = placed above the inverter
@@ -38,7 +42,9 @@ DEFAULTS = {
         "geometry": "advisory"},         # OpenCV shape / colour evidence: never decides
     "box": {"clear_s": 2.0,              # no packet visible for this long after completion = placement area clear
             "require_operator_confirmation": True},   # the camera cannot tell "box removed" from "packets hidden"
+    "size_checks": {},                   # class: {"max_long_frac", "label"} - physical length limit (size_check.py)
     "auto_complete_s": 3.0,              # all required packets confirmed + nothing unresolved this long -> close
+    "auto_complete_optional_s": 5.0,     # the same while an optional packet is not there yet: time to place it last
     "storage": {"dir": "inspection_engine"},         # under the workspace
     "recording": {"enabled": False,      # raw live frames per cycle -> <storage>/recordings (replay / training data)
                   "fps": 15, "keep_days": 7},
@@ -57,14 +63,17 @@ def engine_config(platform_cfg=None, overrides=None, variant=None):
     """Defaults <- platform_config.yaml inspection_engine <- its variant_settings[variant] <- overrides."""
     cfg = _merge(DEFAULTS, (platform_cfg or {}).get("inspection_engine") or {})
     if variant:
-        cfg = _merge(cfg, (cfg.get("variant_settings") or {}).get(variant) or {})
+        own = cfg.get("variant_settings") or {}
+        new = variant not in own and variant not in (cfg.get("variants") or {})
+        cfg = _merge(cfg, cfg.get("new_product_settings") if new else own.get(variant))
     return _merge(cfg, overrides)
 
 
 def engine_for_variant(platform_cfg, pid, vid, candidate=False):
     """'v2' = engine v2 for production and candidate sessions; 'v2_candidate' = engine v2 ONLY for candidate tests
     (an undeployed model), production keeps the legacy engine; anything else = legacy."""
-    mode = (engine_config(platform_cfg)["variants"] or {}).get(f"{pid}/{vid}", "legacy")
+    cfg = engine_config(platform_cfg)
+    mode = (cfg["variants"] or {}).get(f"{pid}/{vid}", cfg["default_engine"])
     if mode == "v2" or (mode == "v2_candidate" and candidate):
         return "v2"
     return "legacy"

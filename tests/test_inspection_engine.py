@@ -281,8 +281,8 @@ def test_event_delivery_idempotent_and_persisted(tmp_path):
     assert len(cyc) == 1 and cyc[0]["result"] == "PASS" and any(x["type"] == "packet.transfer_confirmed" for x in cyc[0]["events"])
 
 
-# ------------------------------------------------------------------ 24: CSV / Excel export
-def test_reports_csv_and_xlsx(tmp_path):
+# ------------------------------------------------------------------ 24: cycle rows and statistics
+def test_report_rows(tmp_path):
     e = make(tmp_path)
     e.start(0.0)
     run(e, six(P), 25)
@@ -295,10 +295,5 @@ def test_reports_csv_and_xlsx(tmp_path):
         rows = rep.rows()
         assert rows and set(["Date", "Time", "Cycle ID", "P1", "P6", "Duplicate Packets", "Missing Packets",
                              "Unknown Events", "Cycle Result", "Failure Reason", "Cycle Duration (s)"]) <= set(rows[0])
-        csv_text = rep.csv_bytes(rows).decode("utf-8-sig")
-        assert csv_text.splitlines()[0].startswith("Date,Time,Cycle ID")
-        from openpyxl import load_workbook
-        wb = load_workbook(io.BytesIO(rep.xlsx_bytes(rows)))
-        assert wb["Cycles"].max_row == len(rows) + 1 and "Summary" in wb.sheetnames
     r2 = ReportService(e2.store).rows()[0]
     assert r2["Cycle Result"] == "FAIL" and r2["Missing Packets"] == "P6 x1" and r2["P6"] == 0

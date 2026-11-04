@@ -83,7 +83,8 @@ def main():
     data = {s: items(a.data, s) for s in ("train", "val", "test")}
 
     tf_train = T.Compose([
-        T.RandomRotation(15, fill=(114, 114, 114)), T.RandomHorizontalFlip(), T.RandomVerticalFlip(),
+        # any angle: an operator may lay a packet any way round (with +-15 degrees an upright P3 was never seen)
+        T.RandomRotation(180, fill=(114, 114, 114)), T.RandomHorizontalFlip(), T.RandomVerticalFlip(),
         T.RandomResizedCrop(a.size, scale=(0.88, 1.0), ratio=(0.92, 1.08)),          # mild: never cuts packet ends
         T.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.15, hue=0.0),        # NO hue: red ring stays red
         T.RandomApply([T.GaussianBlur(5, sigma=(0.3, 1.2))], p=0.2),

@@ -10,6 +10,7 @@ from __future__ import annotations
 import threading
 import time
 import uuid
+from collections import deque
 
 import cv2
 
@@ -62,11 +63,13 @@ class LiveSessionV2:
         self.blockers = [] if model else [self.loader.health["error"]]
         self.engine = InspectionEngine(
             self.ecfg, pid, vid, {"revision": st["revision"].get("revision"), "required": required,
+                                  "optional": rules.get("optional") or {},
                                   "fail_on_unexpected": rules.get("fail_on_unexpected", True),
                                   "min_confidence": rules.get("min_confidence")},
             service.ws.root / (self.ecfg["storage"]["dir"] + ("_candidate" if self.candidate else "")),
             detector=detector, classifier=spec,
             auto_complete_s=rules.get("auto_finish_s") or self.ecfg.get("auto_complete_s", 3.0))
+        self.engine.trace = lambda: {"model": f"v{st['model'].get('version')}", "source": self.source_name}
         self.mode = f"inspection engine v2 + {st['model'].get('name')}"
         self.session_id = uuid.uuid4().hex[:10]
         self.on_frame = self.on_source_end = None
@@ -75,6 +78,8 @@ class LiveSessionV2:
         self._src_thread, self._stop = None, False
         self._slot, self._cv, self._worker_stop = None, threading.Condition(), False
         self._ai_n, self._ai_t0, self._last_ms = 0, time.monotonic(), None
+        self._ai_times = deque(maxlen=60)
+        self.overlay_min_conf = 0.40
         rc = self.ecfg.get("recording") or {}
         self.recorder_v2 = None
         if rc.get("enabled"):
@@ -106,25 +111,35 @@ class LiveSessionV2:
                 self.engine.process_frame(frame, time.monotonic())
                 self._last_ms = (time.perf_counter() - t0) * 1000
                 self._ai_n += 1
+                self._ai_times.append(time.monotonic())
             except Exception as e:  # noqa: BLE001 - one bad frame never stops the inspection
                 self.last_error = f"engine: {e!r}"[:300]
 
     def annotate(self, frame):
-        snap = self.engine.snapshot()
+        """Packet boxes with the identity the cycle currently holds; state and result are on the page, not in the video."""
+        scale = frame.shape[1] / 1280
+        thick = max(2, round(2 * scale))
         for tr in self.engine.tracking.active():
             x1, y1, x2, y2 = (int(v) for v in tr.box)
-            st = (tr.meta.get("transfer") or {}).get("state", "")
-            ident = (tr.meta.get("identity") or {}).get("confirmed")
-            col = COLORS.get(st, (200, 200, 200))
-            cv2.rectangle(frame, (x1, y1), (x2, y2), col, 3)
-            label = f"{prefix_of(ident) if ident else '?' + prefix_of(tr.history[-1][2])} {st.replace('_', ' ').lower()}"
-            cv2.putText(frame, label, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.7, col, 2)
-        c = snap["cycle"]
-        if c:
-            txt = f"{c['status']} {c['confirmed']}/{c['required_total']}" + (f"  {c['result']}" if c.get("result") else "")
-            cv2.putText(frame, txt, (12, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 3)
-            cv2.putText(frame, txt, (12, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.9,
-                        (0, 180, 0) if c.get("result") == "PASS" else (0, 0, 255) if c.get("result") else (0, 0, 0), 2)
+            st = tr.meta.get("transfer") or {}
+            held = self.engine.transfer.registry.last.get(st.get("pid")) if st.get("pid") else None
+            ident = (held or {}).get("identity") or (tr.meta.get("identity") or {}).get("confirmed")
+            status = (held or {}).get("status")
+            if not held and not ident and tr.history[-1][3] < self.overlay_min_conf:
+                continue                                  # a faint candidate: tracked, not worth an operator's attention
+            if status in ("duplicate", "unexpected") or self.engine.transfer.part_too_long(st.get("pid")):
+                col = (40, 40, 220)
+            elif status == "counted":
+                col = (80, 190, 40)
+            else:
+                col = COLORS.get(st.get("state", ""), (200, 200, 200))
+            cv2.rectangle(frame, (x1, y1), (x2, y2), col, thick)
+            label = prefix_of(ident) if ident else f"{prefix_of(tr.history[-1][2])}?"
+            font = 0.7 * scale
+            (tw, th), base = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font, thick)
+            top = max(th + base + 4, y1)
+            cv2.rectangle(frame, (x1, top - th - base - 4), (x1 + tw + 8, top), col, -1)
+            cv2.putText(frame, label, (x1 + 4, top - base - 2), cv2.FONT_HERSHEY_SIMPLEX, font, (255, 255, 255), thick)
         return frame
 
     def process_av_frame(self, frame, source_name="browser camera"):
@@ -253,8 +268,15 @@ class LiveSessionV2:
     # ---------------------------------------------------------------- state (LiveHub.state reads these keys)
     def snapshot(self):
         e = self.engine.snapshot()
-        el = max(1e-6, time.monotonic() - self._ai_t0)
+        now = time.monotonic()
+        recent = [x for x in self._ai_times if now - x <= 3.0]     # what the AI does NOW, not since the session opened
+        ai_fps = round((len(recent) - 1) / max(now - recent[0], 1e-6), 1) if len(recent) >= 2 else 0.0
         c = e["cycle"] or {}
+        st_ = self.engine.cycle.state or {}
+        if e["cycle"]:
+            c["duration_s"] = st_.get("duration_s")
+            c["elapsed_s"] = (round(now - st_["started_t"], 1) if c.get("status") == "CYCLE_IN_PROGRESS"
+                              and not st_.get("recovered") else None)
         verdict = {"result": c.get("result"), "reasons": [c["reason"]] if c.get("reason") else [],
                    "counts": c.get("counts", {})} if c else None
         return {"cycle_id": c.get("cycle_id"), "state": c.get("result") or c.get("status"),
@@ -262,7 +284,7 @@ class LiveSessionV2:
                 "armed": e["running"], "packets": None, "identity_corrections": None,
                 "platform": verdict, "blockers": list(self.blockers), "detector_mode": self.mode,
                 "last_error": self.last_error,
-                "stats": {"ai_fps": round(self._ai_n / el, 1), "inference_ms": round(self._last_ms or 0, 1),
+                "stats": {"ai_fps": ai_fps, "inference_ms": round(self._last_ms or 0, 1),
                           "frames_processed": self._ai_n, "frames_in": self.frames_read, "frame_size": self.frame_size},
                 "tracking": None, "specialist": None, "candidate_test": None, "tracks": e["tracks"], "settings": None,
                 "review": {"available": False}, "previous_cycle": None, "totals": None,

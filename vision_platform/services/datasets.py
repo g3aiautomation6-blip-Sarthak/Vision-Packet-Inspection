@@ -302,17 +302,23 @@ class DatasetService:
             hit = cache[(pid, vid)] = (st, list(self.catalog.variant_classes(pid, vid)))
         return hit[1]
 
-    def allowed_classes(self, meta):
+    def allowed_classes(self, meta, memo=None):
         """Classes a box on this image may have: its owner variant's class configuration, narrowed to what every
-        variant it is shared with also knows. None = the image belongs to no variant (legacy workspace-wide data)."""
+        variant it is shared with also knows. None = the image belongs to no variant (legacy workspace-wide data).
+        memo: a dict shared by one pass over many images (each lookup checks the catalog files on disk)."""
         owner, shares = self.owner_of(meta), self.shares_of(meta)
         scopes = ([owner] if owner else []) + shares
         if not scopes:
             return None
+        key = tuple(tuple(s) for s in scopes)
+        if memo is not None and key in memo:
+            return memo[key]
         out = None
         for s in scopes:
             cs = set(self.variant_classes(*s)) if self.catalog.variant_exists(*s) else set()
             out = cs if out is None else out & cs
+        if memo is not None:
+            memo[key] = out
         return out
 
     def check_packet_tags(self, pid, vid, ptids):
@@ -421,6 +427,7 @@ class DatasetService:
     def stats(self, images=None):
         images = self.list_images() if images is None else images
         names = set(self.catalog.class_names())
+        allowed_memo = {}
         s = {"total": len(images), ANNOTATED: 0, NEGATIVE: 0, UNANNOTATED: 0, "invalid": 0, "boxes": 0,
              "per_class": {}, "per_split": {k: 0 for k in SPLITS}}
         for m in images:
@@ -429,7 +436,7 @@ class DatasetService:
             s["per_split"][m.get("split", "train")] = s["per_split"].get(m.get("split", "train"), 0) + 1
             a = self.get_annotation(m["id"])
             if a:
-                if self.annotation_issues(m, a, names):
+                if self.annotation_issues(m, a, names, allowed_memo):
                     s["invalid"] += 1
                 for b in a["boxes"]:
                     s["boxes"] += 1
@@ -859,8 +866,8 @@ class DatasetService:
         return {"images": len(ids), "archived": bool(archived)}
 
     # ================================================================ annotations
-    def annotation_issues(self, meta, ann, class_names=None):
-        """Validation errors of one annotation (empty list = valid)."""
+    def annotation_issues(self, meta, ann, class_names=None, allowed_memo=None):
+        """Validation errors of one annotation (empty list = valid). allowed_memo: see allowed_classes."""
         class_names = set(self.catalog.class_names()) if class_names is None else class_names
         errs = []
         if ann["status"] == NEGATIVE and ann["boxes"]:
@@ -868,9 +875,9 @@ class DatasetService:
         if ann["status"] == ANNOTATED and not ann["boxes"]:
             errs.append("annotated without boxes (mark it negative instead)")
         W, H = meta["width"], meta["height"]
-        allowed = self.allowed_classes(meta)
+        allowed = self.allowed_classes(meta, allowed_memo)
         owner = self.owner_of(meta)
-        not_held = set((self.cfg.get("annotation") or {}).get("held_not_allowed", {}).get(
+        not_held =set((self.cfg.get("annotation") or {}).get("held_not_allowed", {}).get(
             f"{owner[0]}/{owner[1]}" if owner else "", []))
         for i, b in enumerate(ann["boxes"], 1):
             if b.get("held") and b["class_name"] in not_held:

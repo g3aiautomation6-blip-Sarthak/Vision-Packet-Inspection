@@ -1,0 +1,89 @@
+{
+ "auto_complete_optional_s": 5.0,
+ "auto_complete_s": 1.5,
+ "box": {
+  "clear_s": 2.0,
+  "require_operator_confirmation": true
+ },
+ "detection": {
+  "agnostic_nms": true,
+  "min_conf": 0.25,
+  "nms_iou": 0.5
+ },
+ "identity": {
+  "min_conf": 0.5,
+  "min_share": 0.75,
+  "min_votes": 6,
+  "window": 15
+ },
+ "placement": {
+  "edge_margin_frac": 0.04,
+  "hidden_confirm_s": 2.0,
+  "infer_hidden_placement": true,
+  "jitter_margin": 2.0,
+  "measured_jitter": {
+   "shift_frac_p95": 0.035,
+   "size_frac_p95": 0.11
+  },
+  "mode": "placed",
+  "reassociate_dist_frac": 1.0,
+  "reassociate_s": 8.0,
+  "region": null,
+  "stable_s": 0.8,
+  "stable_shift_frac": null,
+  "stable_size_frac": null,
+  "unknown_min_conf": 0.5,
+  "unknown_min_frames": 3,
+  "unresolved_after_s": 4.0
+ },
+ "recognition": {
+  "geometry": "advisory",
+  "lookalike_classes": [
+   "P2_3.6kw",
+   "P3_3.6kw"
+  ],
+  "lookalike_classifier": {
+   "checkpoint": "inspection_engine/specialists/3_6kw_standard/p2p3_specialist.pt",
+   "device": "cpu",
+   "mode": "correct",
+   "threads": 2
+  },
+  "no_identity_in_hand": [
+   "P2_3.6kw",
+   "P3_3.6kw"
+  ]
+ },
+ "recording": {
+  "enabled": true,
+  "fps": 15,
+  "keep_days": 7
+ },
+ "release": {
+  "automatic_pass": true
+ },
+ "reset_pin_sha256": "",
+ "size_checks": {
+  "P6_3.6kw": {
+   "color_hsv": {
+    "hue": [
+     90,
+     135
+    ],
+    "min_sat": 25,
+    "min_val": 90
+   },
+   "detect_by_color": true,
+   "label": "stand",
+   "max_long_frac": 0.5,
+   "still_s": 0.4
+  }
+ },
+ "storage": {
+  "dir": "inspection_engine"
+ },
+ "tracking": {
+  "match_iou": 0.25,
+  "max_center_dist_frac": 0.6,
+  "occlusion_s": 1.5
+ }
+}

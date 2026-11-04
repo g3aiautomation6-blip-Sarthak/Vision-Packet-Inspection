@@ -6,7 +6,7 @@
 // which returns it annotated by the real inspection engine; a test video is read by the backend and sent here.
 // Verdicts / cycle state come from /api/live/state (polling), independent of the video.
 import { api, uploadFiles, waitTask } from "./api.js";
-import { renderEngineV2 } from "./engine_v2.js";
+import { consoleKey, consoleModel, engineOf, loadToday, renderConsole, renderStrip, renderTiles, renderTracks, updateElapsed } from "./engine_v2.js";
 import { setContext, getContext, setPageStatus } from "./app.js";
 import {
   $, alertBox, badge, dropzone, errorBox, esc, html, icon, loadingBox, mount, progressBar, raw, readHash, setBusy, table, toast, toastError,
@@ -41,8 +41,7 @@ async function init() {
   listCameras();
   navigator.mediaDevices?.addEventListener?.("devicechange", listCameras);
   clearInterval(poll);
-  poll = setInterval(pollState, 500);
-  loadRecords();
+  poll = setInterval(pollState, 200);
 }
 
 // ==================================================================== 1 · product
@@ -86,6 +85,12 @@ async function selectVariant(c, userChange) {
   renderSource();
   renderRun();
   renderAdvanced();
+  if (usesV2()) { renderTiles(RES.packets, LIVE); renderStrip(LIVE); renderTracks(LIVE); refreshToday(); } else {
+    const tiles = $("#v2-tiles"); if (tiles) tiles.hidden = true;
+    const card = $("#v2-card"); if (card) card.hidden = true;
+    mount("#op-today", ""); mount("#op-exports", "");
+    loadRecords();
+  }
 }
 
 function renderConfig() {
@@ -94,16 +99,19 @@ function renderConfig() {
   const md = RES.advanced?.model, src = RES.advanced?.source;
   const deployed = !RES.candidate && md?.id && (src === "assigned" || src === "production");
   const st = RES.ready ? [deployed || !RES.demonstration ? "ok" : "warn", deployed ? "Ready to inspect" : RES.message] : ["err", RES.message];
-  const running = RES.candidate ? "" : md?.id ? `${md.name} v${md.version} · ${src === "assigned" ? "deployed for this product" : src === "production" ? "deployed (trained for this product)" : "not deployed"}`
+  const running = RES.candidate ? "" : md?.id ? `${md.name} v${md.version}${src === "assigned" || src === "production" ? "" : " · not deployed"}`
     : RES.advanced?.engine === "poc2" ? "proven POC2 pipeline · deployed for this product" : "No deployed model available for this product";
-  setPageStatus(`${RES.product?.name || ""}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + RES.variant.name : ""} · ${RES.candidate ? "candidate test" : running} · ${camState}`,
+  if (RES.engine_v2) setPageStatus("");
+  else setPageStatus(`${RES.product?.name || ""}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + RES.variant.name : ""} · ${RES.candidate ? "candidate test" : running} · ${camState}`,
     RES.ready ? "ok" : "err");
   mount("#op-config", html`<div class="op-status ${st[0]}" id="op-config-status">${icon(st[0] === "err" ? "x" : st[0] === "ok" ? "check" : "warn")}<span>${st[1]}</span></div>
-    ${RES.candidate ? "" : raw(`<div class="small mt-s" id="op-model"><b>${esc(RES.product?.name || "")}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + esc(RES.variant.name) : ""}</b> · Model: ${esc(running)}</div>`)}
+    ${RES.candidate || RES.engine_v2 ? "" : raw(`<div class="small mt-s" id="op-model"><b>${esc(RES.product?.name || "")}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + esc(RES.variant.name) : ""}</b> · Model: ${esc(running)}</div>`)}
     ${RES.candidate ? raw(`<div class="small muted mt-s">Pipeline: ${esc(RES.verification || "YOLO only")}. Every cycle and the frame predictions are recorded as candidate-test output (separate from production records).</div>`) : ""}`);
 }
 
 const canRun = () => !!RES?.ready;
+const usesV2 = () => !!(RES?.engine_v2 || engineOf(LIVE));
+let consoleK = "", lastCycleId = null, slowSince = null;
 const isCollecting = (s) => s === "COLLECTING" || s === "CYCLE_IN_PROGRESS";     // legacy engine | engine v2
 
 // ==================================================================== 2 · input (camera / test video)
@@ -148,7 +156,32 @@ async function listCameras() {
 }
 
 // ==================================================================== 3 · inspect
+function renderRunV2() {
+  const camLive = camState === CAM.READY || camState === CAM.INSPECTING;
+  const m = consoleModel(LIVE, { camLive, connecting: camState === CAM.CONNECTING, canRun: canRun(), needVideo: SOURCE === "video" && !videoChoice });
+  consoleK = consoleKey(m);
+  renderConsole(m);
+  renderTiles(RES?.packets, LIVE);
+  if (camState === CAM.ERROR && camError) mount("#op-msg", alertBox("err", camError).__raw);
+  $("#op-start")?.addEventListener("click", start);
+  $("#op-stop")?.addEventListener("click", () => stopAll("stopped by operator"));
+  $("#op-next")?.addEventListener("click", nextInspection);
+  $("#op-finish")?.addEventListener("click", finishNow);
+  $("#op-box")?.addEventListener("click", boxRemoved);
+}
+
+async function boxRemoved(ev) {
+  setBusy(ev.target, true);
+  try { await api.post("/api/engine/confirm-box-cleared"); await pollState(); }
+  catch (e) { toastError(e); setBusy(ev.target, false); }
+}
+
+function refreshToday() {
+  if (usesV2()) loadToday(CTX).catch((e) => mount("#records", errorBox(e).__raw));
+}
+
 function renderRun() {
+  if (usesV2()) { renderRunV2(); return; }
   const live = camState === CAM.READY || camState === CAM.INSPECTING;
   const cyc = LIVE?.open ? LIVE.cycle : null;
   const done = cyc && ["PASS", "FAIL"].includes(cyc.state);
@@ -203,6 +236,10 @@ async function start() {
   showStage("video-wait", "Connecting…");
   try {
     await ensureSession();
+    if (engineOf(LIVE)?.cycle?.status === "CYCLE_COMPLETED") {   // "Start next": no frames yet, the operator confirms the box
+      await api.post("/api/engine/confirm-box-cleared");
+      LIVE = await api.post("/api/live/next");
+    }
     if (SOURCE === "camera") await connectCamera(); else await connectVideo();
   } catch (e) {
     await stopAll("start failed", e.message || String(e));
@@ -334,17 +371,29 @@ function waitFirstFrame() {
 
 async function arm(show = true) {
   try {
-    if (LIVE?.cycle && ["PASS", "FAIL"].includes(LIVE.cycle.state)) await api.post("/api/live/next");
+    const v2Done = engineOf(LIVE)?.cycle?.status === "CYCLE_COMPLETED";
+    if (v2Done) await api.post("/api/engine/confirm-box-cleared").catch(() => {});   // no frames yet: the operator's Start confirms
+    if (v2Done || (LIVE?.cycle && ["PASS", "FAIL"].includes(LIVE.cycle.state))) await api.post("/api/live/next");
     LIVE = await api.post("/api/live/start");
     armed = true; lastCycleShown = null;
     if (show) setCam(CAM.INSPECTING);
-  } catch (e) { mount("#op-msg", alertBox("err", e.message).__raw); }
+  } catch (e) {
+    if (usesV2() && engineOf(LIVE)?.cycle?.status === "CYCLE_COMPLETED") {          // the finished box is still in view: show its step
+      armed = true;
+      if (show) setCam(CAM.INSPECTING);
+    } else mount("#op-msg", alertBox("err", e.message).__raw);
+  }
 }
 
 async function nextInspection(ev) {
   setBusy(ev.target, true);
   try {
     LIVE = await api.post("/api/live/next");
+    if (usesV2() && SOURCE === "video" && !LIVE.source_running) {   // the test video has ended: play it again
+      await stopAll("next cycle");
+      await start();
+      return;
+    }
     showVerdict(null);
     clearReview();
     renderPackets();                                      // the new cycle starts from Waiting / 0 confirmed
@@ -355,7 +404,7 @@ async function nextInspection(ev) {
 
 async function finishNow(ev) {
   setBusy(ev.target, true);
-  try { LIVE = await api.post("/api/live/finish"); showCycle(); }
+  try { LIVE = await api.post("/api/live/finish"); showCycle(); if (usesV2()) await pollState(); }
   catch (e) { toastError(e); } finally { setBusy(ev.target, false); }
 }
 
@@ -382,9 +431,13 @@ function showStage(which, text) {
 }
 
 // ==================================================================== state polling (verdict) - separate from video
+let polling = false, lastPoll = 0;
 async function pollState() {
-  if (document.hidden) return;
-  try { LIVE = await api.get("/api/live/state"); } catch { return; }
+  if (document.hidden || polling) return;
+  if (!LIVE?.open && performance.now() - lastPoll < 500) return;   // nothing happening: no need to ask this often
+  polling = true;
+  lastPoll = performance.now();
+  try { LIVE = await api.get("/api/live/state"); } catch { return; } finally { polling = false; }
   if (LIVE.open && LIVE.rtc && !LIVE.rtc.active && pc && camState !== CAM.CONNECTING) {
     const why = LIVE.rtc.last_closed?.error || LIVE.rtc.last_closed?.reason || "connection closed";
     stopAll("server closed the connection", `The video connection ended (${why}). Press Reconnect.`);
@@ -394,7 +447,23 @@ async function pollState() {
     const ev = LIVE.events[LIVE.events.length - 1];
     $("#stage-info").textContent = ev.message;
   }
-  renderEngineV2(LIVE, pollState);
+  if (usesV2()) {
+    renderTiles(RES?.packets, LIVE);
+    renderTracks(LIVE);
+    renderStrip(LIVE, SOURCE === "camera" ? "Live camera" : (videoChoice?.name || "Test video"));
+    updateElapsed(LIVE);
+    const m = consoleModel(LIVE, { camLive: camState === CAM.READY || camState === CAM.INSPECTING, connecting: camState === CAM.CONNECTING, canRun: canRun(), needVideo: SOURCE === "video" && !videoChoice });
+    if (consoleKey(m) !== consoleK) renderRunV2();
+    const c = engineOf(LIVE)?.cycle;
+    const finished = c?.status === "CYCLE_COMPLETED" ? c.cycle_id : null;
+    const chip = $("#cam-state");
+    if (camState === CAM.INSPECTING) chip.textContent = finished ? "Cycle finished" : CAM.INSPECTING;
+    chip.classList.toggle("op-chip-done", !!finished && camState === CAM.INSPECTING);
+    if (finished && finished !== lastCycleId) { lastCycleId = finished; refreshToday(); }
+    renderAdvLive();
+    renderLiveWarnings();
+    return;
+  }
   showCycle();
   renderPacketStates();
   renderAdvLive();
@@ -505,7 +574,10 @@ function renderLiveWarnings() {
   const box = $("#op-msg");
   if (!box || camState === CAM.ERROR) return;
   const w = [];
-  if (LIVE?.open && LIVE.resource_warning) w.push(LIVE.resource_warning);
+  if (LIVE?.open && LIVE.resource_warning) {
+    slowSince = slowSince ?? Date.now();
+    if (!usesV2() || Date.now() - slowSince > 8000) w.push(LIVE.resource_warning);
+  } else slowSince = null;
   if (LIVE?.open && LIVE.camera_warning) w.push(LIVE.camera_warning);
   if (LIVE?.open && LIVE.code_outdated) w.push("The platform software was updated on this computer after it was started. Restart the platform (close it and run run_platform.py again) — until then this page and the server may not match.");
   if (LIVE?.open && LIVE.config_changed) w.push("The product configuration was changed while this inspection was loaded. This cycle keeps the configuration it started with — finish it, then press Stop and Start to load the new one.");
@@ -524,6 +596,7 @@ function showPrevious() {
 }
 
 function showCycle() {
+  if (usesV2()) return;
   showPrevious();
   if (!LIVE?.open || !$("#verdict")) return;
   const c = LIVE.cycle, v = LIVE.verdict;
@@ -554,13 +627,14 @@ function plainReason(v) {
 // it is displayed as such and recorded as UNCERTAIN - never as PASS
 const incomplete = (v) => v && v.result === "UNCERTAIN" && (Object.keys(v.unverifiable || {}).length || (v.blocked || []).length);
 
-function showVerdict(v) {
+function showVerdict(v, stillImage = false) {
   const el = $("#verdict");
-  if (!el) return;
+  if (!el || (usesV2() && !stillImage)) return;          // engine v2: its console shows the cycle; a still image has no cycle
   el.className = `verdict op-verdict ${v?.result || ""}`;
   const label = v ? (incomplete(v) ? "INCOMPLETE" : v.result) : "—";
   el.textContent = v ? (CAND ? `TEST: ${label}` : label) : "—";
-  $("#reasons").innerHTML = plainReason(v);
+  const why = $("#reasons");                             // not in engine v2's finished-cycle console
+  if (why) why.innerHTML = plainReason(v);
 }
 
 // ==================================================================== expected packets (operator wording)
@@ -657,7 +731,7 @@ async function inspectImage(file) {
     const r = await api.form("/api/inspection/image", fd);
     $("#stage-img").src = r.annotated_jpeg; showStage("image");
     $("#stage-info").textContent = `Still image ${file.name} · ${r.detections.length} detections · ${r.inference_ms} ms${r.demonstration ? " · demonstration" : ""}`;
-    armed = false; showVerdict(r);
+    armed = false; showVerdict(r, true);
     loadRecords();
   } catch (e) { showStage("placeholder", "Image check failed."); toastError(e); }
 }
@@ -700,6 +774,7 @@ window.displayedFps = () => (shown.length > 1 ? (shown.length - 1) / ((shown[sho
 
 // ==================================================================== records (operator columns)
 async function loadRecords() {
+  if (usesV2()) { refreshToday(); return; }
   try {
     const r = await api.get("/api/records?limit=15");
     mount("#records", table([{ label: "Time", render: (x) => x.Timestamp }, { label: "Product", render: (x) => `${x.Product} / ${x.Variant}` },

@@ -1,5 +1,7 @@
 """System API: status, dashboard, tasks, settings, reports, backups, health, audit, logs, bootstrap, benchmark."""
+import logging
 import re
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -13,6 +15,8 @@ from .util import ApiError, body, ok, req, safe_id
 
 bp = Blueprint("api_system", __name__, url_prefix="/api")
 REPORT_NAME = re.compile(r"^[A-Za-z0-9_\-]{1,80}\.(md|json)$")
+PORTAL_SHUTDOWN_URL = "http://127.0.0.1:8000/api/packet/shutdown"
+log = logging.getLogger("vision_platform.web")
 
 
 def P():
@@ -25,6 +29,22 @@ def T():
 
 def task_response(t):
     return ok(t.to_dict(), 202)
+
+
+# ==================================================================== main portal
+@bp.post("/portal/shutdown")
+def portal_shutdown():
+    """The operator closes the packet utility: forwarded to the main Quality Inspection Portal, which owns its lifetime.
+    An explicit action only - never tied to page events, which also fire on a refresh or when changing page."""
+    req_ = urllib.request.Request(PORTAL_SHUTDOWN_URL, data=b"", headers={"X-VP-Request": "1"}, method="POST")
+    try:
+        with urllib.request.urlopen(req_, timeout=5):
+            pass
+    except OSError as e:                                       # URLError / HTTPError / timeout are all OSError
+        log.warning("packet shutdown not forwarded to the main portal: %s", e)
+        raise ApiError("could not contact the main portal", status=502, code="portal_unavailable")
+    log.info("packet shutdown request forwarded to the main portal")
+    return ok({"forwarded": True})
 
 
 # ==================================================================== status / dashboard

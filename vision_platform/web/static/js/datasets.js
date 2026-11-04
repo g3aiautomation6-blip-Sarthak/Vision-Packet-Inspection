@@ -16,6 +16,7 @@ let TAB = "browse", tabSelect = null;
 async function init() {
   const h = readHash();
   TAB = (h.tab !== "split" && h.tab) || (h.import ? "import" : "browse");
+  mount("#tabs-host", loadingBox("Loading the dataset…").__raw);
   await useContext((c, list) => {
     CTX = c; PRODUCTS = list;
     if (!tabSelect) return;

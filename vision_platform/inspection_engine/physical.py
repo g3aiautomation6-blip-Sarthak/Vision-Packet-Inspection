@@ -13,6 +13,9 @@ the identities are allocated together, against the recipe:
   * an entry whose evidence is split (below `identity.min_share`) while another identity it has evidence for is still
     free stays UNCERTAIN: it is not counted until the other packet settles the question by elimination.
 
+In seen mode (`placement.mode: seen`) packets move while they count, so a packet back in view is the same packet unless
+both were seen together; of a class with quantity > 1 the next one may also follow a long absence (`reassociate_s`).
+
 An allocation can change while the cycle runs (auto-correction); the cycle's counts follow it.
 """
 from __future__ import annotations
@@ -45,6 +48,7 @@ class Entry:
         self.tracks = [track_id] if track_id is not None else []
         self.sig, self.inferred = sig, inferred
         self.votes, self.weight = Counter(), Counter()
+        self.sizes, self.size_t = [], None                   # length measurements while lying still (size_check.py)
         self.seen_now = True
 
     def add(self, identity, conf, weight=1.0):
@@ -72,6 +76,7 @@ class PhysicalRegistry:
         p = cfg["placement"]
         self.required = dict(required)
         self.min_votes, self.min_share = cfg["identity"]["min_votes"], cfg["identity"]["min_share"]
+        self.seen = p.get("mode") == "seen"
         self.spot_iou = p.get("spot_iou", 0.4)
         self.continuous_s = p.get("spot_continuous_s", 0.7)   # gap up to this long: the packet simply stayed
         self.gap_s = p.get("spot_gap_s", 2.0)                 # no crop to compare: same packet up to this gap
@@ -114,7 +119,14 @@ class PhysicalRegistry:
     def recent_same(self, identity, box, t):
         """A counted packet out of view with this identity near here: it was moved, not a second packet."""
         for e in self.entries:
-            if e.seen_now or e.box is None or e.primary != identity:
+            if e.seen_now or e.primary != identity:
+                continue
+            if self.seen:
+                known = sum(x.primary == identity for x in self.entries)
+                if known >= self.required.get(identity, 1) or t - e.last_seen <= self.reassoc_s:
+                    return e
+                continue
+            if e.box is None:
                 continue
             d = ((center(e.box)[0] - center(box)[0]) ** 2 + (center(e.box)[1] - center(box)[1]) ** 2) ** 0.5
             if iou(e.box, box) >= 0.3 or (t - e.last_seen <= self.reassoc_s and d <= self.reassoc_d * max(diag(e.box), 1.0)):
@@ -158,7 +170,8 @@ class PhysicalRegistry:
             for i, e in enumerate(active):
                 for j, c in enumerate(slots):
                     if self._allowed(e, c):
-                        score[i, j] = 1.0 + e.share(c)    # any allowed identity beats leaving a packet unassigned
+                        # any allowed identity beats no identity; on a tie the packet with more evidence keeps it
+                        score[i, j] = 1.0 + e.share(c) + 1e-3 * min(e.votes[c], 100)
             for i, j in zip(*linear_sum_assignment(-score)):
                 if score[i, j] > 0:
                     assigned[active[i].pid] = slots[j]

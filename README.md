@@ -19,6 +19,7 @@ It runs on one Windows PC, offline, without a dedicated GPU.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Running the platform](#running-the-platform)
+- [Building the exe](#building-the-exe)
 - [Typical workflow](#typical-workflow)
 - [Configuration](#configuration)
 - [Model files](#model-files)
@@ -50,13 +51,18 @@ camera -> detector -> tracker -> placement + identity rules -> cycle manager -> 
 ```
 
 1. **Detect and track.** Every analysed frame gives packet candidates, which are linked into tracks.
-2. **Establish identity.** A track receives an identity only after enough agreeing frames. Classes configured as
-   look-alikes get an identity only when placed, and a crop classifier can correct the detector's label.
+2. **Identify the physical packet.** A box on a registered spot belongs to the packet lying there, whatever its label,
+   so a flickering label never creates another packet. Evidence accumulates per packet. Classes configured as
+   look-alikes take evidence only when placed.
 3. **Confirm the transfer.** A packet counts when it lies still above the product, or when a packet with a confirmed
    identity disappears inside the box. The second case is recorded as an inferred placement.
-4. **Validate the cycle.** PASS requires every required packet exactly once, with no duplicate, wrong or unresolved
+4. **Auto-correct against the recipe.** Identities are allocated together, so a packet read P1 / P2 / P3 becomes P3 when
+   P1 and P2 are held by packets with stronger evidence. Counts can change until the cycle closes.
+5. **Report duplicates only when real.** A duplicate needs a separate physical packet, settled for 3 seconds (or out of
+   view), with no real evidence for any free required packet.
+6. **Validate the cycle.** PASS requires every required packet exactly once, with no duplicate, wrong or unresolved
    packet. Anything else is FAIL, with the reason recorded.
-5. **Gate the next cycle.** A new cycle can start only after the finished box has been cleared.
+7. **Gate the next cycle.** A new cycle can start only after the finished box has been cleared.
 
 ## Architecture
 
@@ -132,6 +138,29 @@ python run_platform.py --port 7900 --no-browser
 ```
 
 Only one instance can run per port. Restart the server after changing Python code or `platform_config.yaml`.
+
+## Building the exe
+
+```powershell
+python -m pip install -r requirements.txt pyinstaller
+python -m PyInstaller --noconfirm --clean VisionInspectionPlatform.spec
+dist\VisionInspectionPlatform\VisionInspectionPlatform.exe    # same --port and --no-browser options
+```
+
+Stop the platform before building. The result is the folder `dist\VisionInspectionPlatform` (about 20 GB). It contains
+everything: the exe, the backend, and a complete copy of the workspace as it was at build time, in `workspace_bundled`
+(all products, models, datasets and history). Copy the whole folder anywhere, on this PC or another, and open the exe.
+To carry newer data, build again.
+
+Which data the exe opens:
+
+- Inside this project (`dist`): this project's `workspace`, so a rebuild never touches your live data.
+- Copied anywhere else: the `workspace_bundled` in its own folder, which is then its live data. Back it up from there.
+- `POC_PLATFORM_WORKSPACE` overrides both.
+
+Each copy keeps its own data: changes in one copy do not reach another. Python code and `platform_config.yaml` are built
+in, so rebuild after changing them. The other PC needs Windows 10 or 11 (64-bit), and no Python or internet connection.
+Without an Intel GPU, inference runs on the CPU, so measure the speed there before using it in production.
 
 ## Typical workflow
 
@@ -244,9 +273,11 @@ because packets handled during the outage are unknown.
 
 ## Status and known limitations
 
-- **Real-camera accuracy is not validated.** On 2026-11-02, 1 of 12 live test cycles for the 3.6 kW product passed,
-  with duplicate and missing packets among the failures. The same system is correct on the two reference videos, but
-  its rules were tuned on those same videos, so that is not independent evidence.
+- **Real-camera accuracy is not validated.** Packet counting was changed on 2026-11-02 after most live test cycles
+  failed with false duplicates. Replaying 18 recorded cycles reduced cycles reporting duplicates from about 10 to 4, but
+  the new logic has not yet run on a live camera, and most of those recordings do not contain all six packets.
+- **A real duplicate can be masked.** A surplus packet with at least 15% of its evidence for a missing packet is
+  assigned to that packet. This has not been tested with real duplicate packets (`placement.alt_min_share`).
 - **Automatic PASS is enabled for the 3.6 kW pilot** (`release.automatic_pass: true`), ahead of real-camera acceptance.
   Set it to `false` if results must not be treated as released.
 - **The 3.6 kW recipe is still pending verification**, and its classifier did not meet its calibration target on the
@@ -263,5 +294,3 @@ because packets handled during the outage are unknown.
 - [Inspection engine audit](docs/INSPECTION_ENGINE_AUDIT.md): the audit behind engine v2.
 
 No license has been set for this project.
-#   V i s i o n - P a c k e t - I n s p e c t i o n  
- 

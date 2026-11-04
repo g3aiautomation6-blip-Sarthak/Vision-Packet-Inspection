@@ -17,9 +17,11 @@ from .config import prefix_of
 from .cycle import CycleManager
 from .identity import PacketIdentityService
 from .router import RecognitionRouter
+from .size_check import find_part
 from .store import CycleStore
-from .tracking import TrackingService
+from .tracking import TrackingService, iou
 from .transfer import TransferEventProcessor
+from .validation import mandatory
 
 
 class InspectionEngine:
@@ -36,6 +38,7 @@ class InspectionEngine:
         self.transfer = TransferEventProcessor(cfg, self.identity, self.router, recipe["required"])
         self.cycle = CycleManager(cfg, product_id, variant_id, recipe)
         self.auto_complete_s = auto_complete_s
+        self.trace = None                         # callable -> {"model", "source"} saved with each finished cycle
         self.running = False
         self.listeners = []                       # callables(event_dict) - e.g. the live session
         self.recent = []                          # last events for the UI
@@ -65,6 +68,11 @@ class InspectionEngine:
                 except Exception:  # noqa: BLE001 - a UI listener never breaks inspection
                     pass
         return ev
+
+    def _sizes(self):
+        """Size-check verdicts with the part's name, for the validation and the page."""
+        return {c: {**r, "label": (self.cfg.get("size_checks") or {}).get(c, {}).get("label", prefix_of(c))}
+                for c, r in self.transfer.size_results().items()}
 
     def _next_seq(self):
         self._seq += 1
@@ -123,6 +131,9 @@ class InspectionEngine:
             return self._close(t, by)
 
     def _close(self, t, by):
+        self.cycle.state["sizes"] = self._sizes()
+        if self.trace:
+            self.cycle.state.update(self.trace())
         v = self.cycle.close(t, by)
         self.cycle.state["events"] = self.store.events(cycle_id=self.cycle.state["cycle_id"])
         self.store.save_cycle(self.cycle.state)
@@ -178,7 +189,7 @@ class InspectionEngine:
     # ================================================================ per frame
     def process_frame(self, frame_bgr, t=None):
         t = time.monotonic() if t is None else t
-        dets = self.detector.detect(frame_bgr)
+        dets = self._with_color_parts(frame_bgr, self.detector.detect(frame_bgr))
         h, w = frame_bgr.shape[:2]
 
         clf = self.router.classifier
@@ -189,6 +200,20 @@ class InspectionEngine:
             x1, y1, x2, y2 = (int(round(v)) for v in box)
             return frame_bgr[max(0, y1):max(0, y2), max(0, x1):max(0, x2)]
         return self.process_detections(dets, t, (w, h), crop_for)
+
+    def _with_color_parts(self, frame, dets):
+        """A part recognised by colour and shape (size_check.find_part) replaces whatever the detector says at its place
+        (a weak or missing box): tight box, confident identity."""
+        self.transfer.part_lengths = {}
+        for cls, check in (self.cfg.get("size_checks") or {}).items():
+            if not check.get("detect_by_color"):
+                continue
+            found = find_part(frame, check)
+            if found is not None:
+                box, self.transfer.part_lengths[cls] = found
+                dets = [d for d in dets if iou(d.box, box) < 0.2 and not (d.class_name == cls and iou(d.box, box) > 0)]
+                dets.append(C.Det(tuple(float(v) for v in box), cls, float(check.get("color_conf", 0.8))))
+        return dets
 
     def process_detections(self, dets, t, frame_wh=None, crop_for=None):
         with self._lock:
@@ -249,9 +274,15 @@ class InspectionEngine:
             if (self.auto_complete_s is not None and self._last_count_t is not None and self.cycle.all_required_counted()
                     and not any(not u["resolved"] for u in self.cycle.state["unknown_events"])
                     and not self.transfer.registry.has_pending(self.transfer.registry.last)
-                    and t - self._last_count_t >= self.auto_complete_s):
+                    and not self.transfer.size_pending(t)
+                    and t - self._last_count_t >= self._close_after()):
                 self._close(t, "auto (all required packets confirmed)")
             return evs
+
+    def _close_after(self):
+        if not self.cycle.optional_outstanding():
+            return self.auto_complete_s
+        return max(self.auto_complete_s, self.cfg.get("auto_complete_optional_s", self.auto_complete_s))
 
     # ================================================================ state for API / UI
     def indicators(self):
@@ -264,10 +295,11 @@ class InspectionEngine:
             live.setdefault(tr.history[-1][2], True)
         unresolved = {u.get("candidate") for u in s["unknown_events"] if not u["resolved"]}
         dups = {d["identity"] for d in s["duplicates"]}
+        opt = self.recipe.get("optional") or {}
         for c in s["required"]:
             if c in dups:
                 st = C.DUPLICATE
-            elif s["counts"].get(c, 0) >= s["required"][c]:
+            elif s["counts"].get(c, 0) >= (1 if c in opt else s["required"][c]):
                 st = C.CONFIRMED
             elif c in unresolved:
                 st = C.IND_UNKNOWN
@@ -275,7 +307,8 @@ class InspectionEngine:
                 st = C.IND_DETECTED
             else:
                 st = C.NOT_RECEIVED
-            out[c] = {"state": st, "short": prefix_of(c), "count": s["counts"].get(c, 0), "required": s["required"][c]}
+            out[c] = {"state": st, "short": prefix_of(c), "count": s["counts"].get(c, 0), "required": s["required"][c],
+                      "optional": c in opt}
         return out
 
     def _track_row(self, tr):
@@ -295,8 +328,8 @@ class InspectionEngine:
         with self._lock:
             s = self.cycle.state
             v = (s or {}).get("validation") or {}
-            missing = {c: q - s["counts"].get(c, 0) for c, q in s["required"].items()
-                       if s["counts"].get(c, 0) < q} if s else {}
+            must = mandatory(self.recipe)
+            missing = {c: q - s["counts"].get(c, 0) for c, q in must.items() if s["counts"].get(c, 0) < q} if s else {}
             return {
                 "engine": "inspection_engine_v2", "running": self.running,
                 "product_id": self.product_id, "variant_id": self.variant_id,
@@ -304,15 +337,18 @@ class InspectionEngine:
                 "cycle": None if s is None else {
                     "cycle_id": s["cycle_id"], "status": s["status"], "result": s.get("result"),
                     "reason": v.get("reason"), "started_at": s["started_at"], "completed_at": s.get("completed_at"),
-                    "confirmed": len(s["confirmed"]), "required_total": sum(s["required"].values()),
+                    "confirmed": sum(min(s["counts"].get(c, 0), q) for c, q in must.items()),
+                    "required_total": sum(must.values()),
                     "counts": dict(s["counts"]), "missing": missing,
                     "duplicates": [d["identity"] for d in s["duplicates"]],
                     "unexpected": [d["identity"] for d in s["unexpected"]],
                     "unknown": [u for u in s["unknown_events"] if not u["resolved"]],
                     "rejected": len(s["rejected"]), "recovered": s.get("recovered", False),
-                    "corrections": len(s.get("corrections", []))},
+                    "corrections": len(s.get("corrections", [])),
+                    "sizes": s.get("sizes") if s.get("closed") else self._sizes()},
                 "indicators": self.indicators(),
                 "box_state": self.cycle.box_state,
+                "box_confirmed": self.cycle.operator_confirmed,
                 "can_start_next": self.cycle.can_start_next(),
                 "tracks": [self._track_row(tr) for tr in self.tracking.active()],
                 "events": self.recent[-15:],

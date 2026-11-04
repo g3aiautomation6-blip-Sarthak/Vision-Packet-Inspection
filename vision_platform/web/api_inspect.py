@@ -8,6 +8,7 @@ import numpy as np
 from flask import Blueprint, Response, current_app, request, send_file
 
 from ..inspection_engine.config import engine_for_variant
+from ..services import inspection_report
 
 from .util import ApiError, body, ok, req, safe_day, safe_id, upload_files
 
@@ -97,7 +98,7 @@ def _packets_view(p, st):
     for x in (rev or {}).get("packets", []):
         pt = p.catalog.packet_type_by_class(x["class_name"]) or {}
         packets.append({"slot": x["slot"], "name": pt.get("name") or x["class_name"], "class_name": x["class_name"],
-                        "qty": x.get("expected_qty", 1),
+                        "qty": x.get("expected_qty", 1), "optional": x.get("required") is False,
                         "hidden_after_placement": (placement.get(x["class_name"]) or {}).get("mode") ==
                         "hidden_after_placement"})
     return packets
@@ -514,6 +515,45 @@ def live_stream():
         raise ApiError("no live session", status=409, code="conflict")
     return Response(L().stream(), mimetype="multipart/x-mixed-replace; boundary=frame",
                     headers={"Cache-Control": "no-store"})
+
+
+# ==================================================================== inspection history + its reports
+def _history_filters():
+    a = request.args
+    f = {"date_from": safe_day(a["from"]) if a.get("from") else None, "date_to": safe_day(a["to"]) if a.get("to") else None,
+         "product_id": safe_id(a["product_id"]) if a.get("product_id") else None,
+         "variant_id": safe_id(a["variant_id"]) if a.get("variant_id") else None,
+         "result": req(a, "result", required=False, default=None, choices={"PASS", "FAIL", "OTHER"}) if a.get("result") else None}
+    if f["date_from"] and f["date_to"] and f["date_from"] > f["date_to"]:
+        raise ApiError("the start date is after the end date", code="invalid_field")
+    return f
+
+
+@bp.get("/history")
+def history():
+    """Every inspection of the period (all engines), newest first. summary and packets cover all of them."""
+    rows = inspection_report.collect(P(), **_history_filters())
+    lim = req(request.args, "limit", int, False, 500, lo=1, hi=5000)
+    return ok({"summary": inspection_report.summary(rows), "total": len(rows), "packets": inspection_report.packet_names(rows),
+               "rows": rows[::-1][:lim]})
+
+
+@bp.get("/history/export")
+def history_export():
+    """The period's report, as shown on Logs & Reports: format=xlsx (formatted report) or csv (one plain table)."""
+    fmt = req(request.args, "format", required=False, default="xlsx", choices={"xlsx", "csv"})
+    f = _history_filters()
+    rows = inspection_report.collect(P(), **f)
+    product = P().catalog.get_product(f["product_id"])["name"] if f["product_id"] else None
+    a, b = f["date_from"] or (rows[0]["date"] if rows else "all"), f["date_to"] or (rows[-1]["date"] if rows else "all")
+    tag = "_".join(x for x in ("Inspection_Report", product, a if a == b else f"{a}_to_{b}", f["result"]) if x)
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", tag)
+    if fmt == "csv":
+        return Response(inspection_report.csv_bytes(rows), mimetype="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+    return Response(inspection_report.xlsx_bytes(rows, f["date_from"], f["date_to"], product, f["result"]),
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.xlsx"'})
 
 
 # ==================================================================== records

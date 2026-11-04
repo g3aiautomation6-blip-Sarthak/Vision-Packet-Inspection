@@ -367,7 +367,8 @@ def test_C_approve_deploy_rollback_via_ui(env):
 
 # ==================================================================== Workflow D: inspection (mechanism config)
 def test_D_image_and_video_inspection_via_ui(env):
-    env["pm"].inspection.cfg.setdefault("inspection_engine", {})["variants"] = {}    # legacy UI under test
+    ie = env["pm"].inspection.cfg.setdefault("inspection_engine", {})
+    ie["variants"] = {}                                            # the still image runs on the default engine (v2)
     hm, pm = env["http_m"], env["pm"]
     prods = {p["code"]: p for p in hm.get("/api/products")}
     p36 = prods["3.6kw"]
@@ -399,6 +400,8 @@ def test_D_image_and_video_inspection_via_ui(env):
     rows = hm.get("/api/records")["rows"]
     assert len(rows) == n0 + 1 and rows[0]["Mode"] == "image" and rows[0]["Recipe Revision"] == "1"
     assert rows[0]["Model ID"] == deployed and rows[0]["Specialist MD5"] == S["spec_md5"]
+    ie["default_engine"] = "legacy"                                # from here on: the legacy operator UI under test
+    b = page(env, "/inspection", "document.querySelector('#op-config-status') && document.querySelector('#op-config-status').innerText.includes('Ready to inspect')", "url_m")
     # recorded production cycle: P6 is placed inside the product and then hidden - the configured hidden rule
     st_p6 = hm.call("PUT", f"/api/packet-types/{p6['id']}/placement", {"placement": "hidden_after_placement",
                                                                       "reason": "e2e: production behaviour of P6"})

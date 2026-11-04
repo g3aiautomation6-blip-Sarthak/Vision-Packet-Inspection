@@ -1,114 +1,192 @@
-// Inspection engine v2 panel (live inspection page). State comes from /api/live/state -> engine_v2 (polled by the
-// page every 500 ms); every control calls a backend API - the browser never computes counts or PASS / FAIL.
+// Inspection engine v2 on the live inspection page: packet tiles, result console and status strip. State comes from
+// /api/live/state -> engine_v2 (polled by the page every 200 ms); the browser never computes counts or PASS / FAIL.
 import { api } from "./api.js";
-import { $, esc, html, mount, raw, toast, toastError } from "./ui.js";
+import { $, esc, formDialog, icon, mount, toast, toastError } from "./ui.js";
 
-const IND = { NOT_RECEIVED: ["", "Not received"], DETECTED: ["pill-info", "Detected"], CONFIRMED: ["pill-ok", "Confirmed"],
-              DUPLICATE: ["pill-err", "Duplicate"], UNKNOWN: ["pill-warn", "Unknown"] };
-const BOX = { BOX_PRESENT: "Box / packets present", BOX_EMPTY: "Placement area clear - confirm the box was removed",
-              BOX_REMOVED: "Box removed", READY_FOR_NEXT_CYCLE: "Ready for the next cycle" };
-let lastKey = "", busy = false, historyLoaded = false;
+export const engineOf = (live) => (live?.open && live.inspection_engine === "inspection_engine_v2" ? live.engine_v2 : null);
 
-export function renderEngineV2(live, onState) {
-  const card = $("#v2-card");
-  if (!card) return;
-  const e = live?.open && live.inspection_engine === "inspection_engine_v2" ? live.engine_v2 : null;
-  card.hidden = !e;
-  document.body.classList.toggle("engine-v2", !!e);   // its panel replaces the legacy packet / detection panels
-  if (!e) return;
-  const c = e.cycle || {};
-  const key = JSON.stringify([c.cycle_id, c.status, c.result, c.counts, c.duplicates, c.unknown?.length, e.box_state,
-                              e.running, Object.values(e.indicators || {}).map((x) => x.state), e.model_health?.ready,
-                              (e.tracks || []).map((t) => [t.track_id, t.state, t.identity_status, t.specialist?.status])]);
-  if (key === lastKey) return;                     // render only when the state changed (keeps the page responsive)
-  lastKey = key;
-  const h = e.model_health || {};
-  const ind = Object.entries(e.indicators || {}).map(([cls, x]) => {
-    const [pill, txt] = IND[x.state] || ["", x.state];
-    return `<div class="v2-ind"><span class="pill ${pill}"><b>${esc(x.short)}</b>&nbsp;${esc(txt)}</span><span class="small muted">${x.count}/${x.required}</span></div>`;
-  }).join("");
-  const resCls = { PASS: "pill-ok", TRIAL_PASS: "pill-warn" }[c.result] || "pill-err";
-  const res = c.result ? `<span class="pill ${resCls}" style="font-size:1.3em">${esc(c.result === "TRIAL_PASS" ? "TRIAL PASS (not released)" : c.result)}</span>` : "";
-  const sp = e.specialist_health || {};
-  const spTxt = sp.ready ? `Classifier ${esc(sp.mode === "correct" ? "auto-correct" : sp.mode)} · ${esc(sp.device)}` : `Classifier ${esc(sp.mode || "off")}${sp.error ? ": " + esc(sp.error) : ""}`;
-  const tracks = (e.tracks || []).map((t) => {
-    const s = t.specialist;
-    const spc = s ? `${esc(s.status)}${s.top_prob != null ? ` ${Math.round(s.top_prob * 100)}%` : ""}${s.margin != null ? ` m${s.margin}` : ""}` : "-";
-    return `<tr><td>${t.track_id}</td><td>${esc((t.identity || t.class || "").split("_")[0])}${t.identity ? "" : "?"}</td><td>${esc(t.identity_status || "")}${t.corrected_votes ? ` <span class="pill pill-info">auto-corrected</span>` : ""}</td><td>${esc((t.context || "").replace("_", " "))}</td><td>${esc((t.state || "").replaceAll("_", " ").toLowerCase())}</td><td>${spc}</td><td class="small muted">${esc((s && ["OTHER_UNKNOWN", "UNKNOWN", "ABSTAIN"].includes(s.status) ? s.reason : t.vote_reason) || "")}</td></tr>`;
-  }).join("");
-  const warn = [];
-  if (c.duplicates?.length) warn.push(`Duplicate: ${c.duplicates.map((x) => esc(x.split("_")[0])).join(", ")}`);
-  if (c.unknown?.length) warn.push(`${c.unknown.length} packet(s) placed with UNKNOWN identity`);
-  if (c.unexpected?.length) warn.push(`Wrong packet: ${c.unexpected.map((x) => esc(x.split("_")[0])).join(", ")}`);
-  if (c.status === "CYCLE_COMPLETED" && Object.keys(c.missing || {}).length) warn.push(`Missing: ${Object.keys(c.missing).map((x) => esc(x.split("_")[0])).join(", ")}`);
-  if (c.recovered) warn.push("This cycle was recovered after a restart");
-  const [canNext, whyNot] = e.can_start_next || [false, ""];
-  mount("#v2", html`
-    <div class="v2-top">
-      <span class="pill ${h.ready ? "pill-ok" : "pill-err"}">Model ${h.ready ? "ready" : "NOT ready"}: ${h.name || ""} v${h.version ?? ""}${h.runtime ? ` · ${h.runtime}${h.device ? " " + h.device : ""}` : ""}</span>
-      <span class="pill ${sp.ready ? "pill-ok" : sp.error ? "pill-err" : ""}" title="${sp.ready && !sp.calibrated ? "acceptance thresholds not calibrated on enough validation crops" : ""}">${raw(spTxt)}</span>
-      <span class="pill">Recipe rev ${e.recipe_revision ?? "-"}</span>
-      ${e.candidate_test ? raw('<span class="pill pill-warn">CANDIDATE TEST - not production</span>') : ""}
-      <span class="pill">${e.running ? "Inspecting" : "Stopped"}</span>
-      ${e.recording?.file ? raw('<span class="pill" title="raw camera frames of this cycle are recorded for replay">● REC</span>') : ""}
-      ${raw(res)}
-    </div>
-    ${h.error ? raw(`<div class="op-status err">${esc(h.error)}</div>`) : ""}
-    <div class="small">Cycle <b>${c.cycle_id || "-"}</b> · ${(c.status || "no cycle").replace("CYCLE_", "").replaceAll("_", " ").toLowerCase()} · confirmed <b>${c.confirmed ?? 0}/${c.required_total ?? 6}</b></div>
-    <div class="v2-grid">${raw(ind)}</div>
-    ${warn.length ? raw(`<div class="op-status warn">${warn.join("<br>")}</div>`) : ""}
-    ${c.corrections ? raw(`<div class="small muted">Auto-corrected ${c.corrections} time(s) in this cycle</div>`) : ""}
-    ${c.reason && c.result ? raw(`<div class="small"><b>Reason:</b> ${esc(c.reason)}</div>`) : ""}
-    ${tracks ? raw(`<table class="tbl small"><thead><tr><th>Track</th><th>Packet</th><th>Identity</th><th>Context</th><th>Transfer</th><th>Specialist</th><th>Reason</th></tr></thead><tbody>${tracks}</tbody></table>`) : ""}
-    <div class="small muted">${BOX[e.box_state] || e.box_state}${!canNext && c.status === "CYCLE_COMPLETED" ? ` - ${esc(whyNot)}` : ""}</div>
-    <div class="v2-actions">
-      <button class="btn btn-sm" data-v2="start" ${e.running ? "disabled" : ""}>Start inspection</button>
-      <button class="btn btn-sm" data-v2="stop" ${e.running ? "" : "disabled"}>Stop inspection</button>
-      <button class="btn btn-sm" data-v2="finish" ${c.status === "CYCLE_IN_PROGRESS" ? "" : "disabled"}>Finish cycle</button>
-      <button class="btn btn-sm" data-v2="clear" ${c.status === "CYCLE_COMPLETED" && e.box_state !== "READY_FOR_NEXT_CYCLE" ? "" : "disabled"}>Box removed</button>
-      <button class="btn btn-sm btn-primary" data-v2="next" ${canNext && c.status === "CYCLE_COMPLETED" ? "" : "disabled"}>Next cycle</button>
-      <button class="btn btn-sm" data-v2="reset">Reset / recovery…</button>
-    </div>
-    <div class="v2-actions small">Export today:
-      <a class="btn btn-sm" href="/api/engine/export?format=csv&day=${today()}">CSV</a>
-      <a class="btn btn-sm" href="/api/engine/export?format=xlsx&day=${today()}">Excel</a>
-      <button class="btn btn-sm" data-v2="hist">Today's cycles</button></div>
-    <div id="v2-hist"></div>`);
-  document.querySelectorAll("[data-v2]").forEach((b) => (b.onclick = () => act(b.dataset.v2, onState)));
-  if (historyLoaded) loadHistory();
-}
+const TILE = {
+  NOT_RECEIVED: ["waiting", "Waiting", "clock"], DETECTED: ["seen", "Seen", "scan"], CONFIRMED: ["ok", "OK", "check"],
+  DUPLICATE: ["bad", "Duplicate", "warn"], UNKNOWN: ["unclear", "Identifying", "info"],
+};
 
-const today = () => new Date().toISOString().slice(0, 10);
-
-async function act(what, onState) {
-  if (busy) return;
-  busy = true;
-  try {
-    let r;
-    if (what === "start") r = await api.post("/api/live/start");
-    else if (what === "stop") r = await api.post("/api/engine/stop");
-    else if (what === "finish") r = await api.post("/api/live/finish");
-    else if (what === "clear") r = await api.post("/api/engine/confirm-box-cleared");
-    else if (what === "next") r = await api.post("/api/live/next");
-    else if (what === "hist") { historyLoaded = true; await loadHistory(); return; }
-    else if (what === "reset") {
-      const reason = prompt("Reset / recovery: the current cycle is closed as FAIL (kept in history).\nReason:");
-      if (!reason) return;
-      const pin = prompt("Supervisor PIN (leave empty if none is configured):") || "";
-      r = await api.post("/api/engine/reset", { reason, pin });
-      toast("Cycle reset - recorded in the audit log");
+// ==================================================================== packet tiles (under the camera)
+export function renderTiles(packets, live) {
+  const box = $("#v2-tiles");
+  if (!box) return;
+  const e = engineOf(live), c = e?.cycle, done = c?.status === "CYCLE_COMPLETED";
+  const fromEngine = e?.indicators || {};
+  const list = (packets || []).map((p) => {
+    const x = fromEngine[p.class_name];
+    return { cls: p.class_name, short: x?.short || String(p.class_name).split("_")[0], name: p.name, st: x?.state || "NOT_RECEIVED", n: x?.count ?? 0, req: x?.required ?? p.qty, opt: p.optional };
+  });
+  box.hidden = !list.length;
+  const key = JSON.stringify([list, c?.sizes, done]);
+  if (box.dataset.k === key) return;
+  box.dataset.k = key;
+  box.innerHTML = list.map((t) => {
+    let [cls, txt, ic] = TILE[t.st] || TILE.NOT_RECEIVED;
+    if (t.opt && !t.n && t.st === "NOT_RECEIVED") [cls, txt, ic] = ["optional", done ? "Not added" : "Optional", "info"];
+    else if (done && !t.opt && t.n < t.req && t.st !== "DUPLICATE") [cls, txt, ic] = ["bad", "Missing", "x"];
+    const z = c?.sizes?.[t.cls];
+    let size = "";
+    if (z) {
+      const pct = z.length == null ? 0 : Math.min(100, Math.round((z.length / z.max) * 80));   // limit at 80 % of the bar
+      if (z.ok === false) [cls, txt, ic] = ["bad", `Wrong ${z.label}`, "x"];
+      size = `<div class="pk-size" title="${esc(z.label)} length ${z.length ?? "not measured yet"} (limit ${z.max})">
+        <div class="pk-gauge"><i style="width:${pct}%"></i><b></b></div>
+        <span>${z.length == null ? (done ? "Not measured" : "Measuring…") : `Length ${z.ok ? "OK" : "too long"} · ${z.length}`}</span></div>`;
     }
-    lastKey = "";
-    if (onState) onState();
-  } catch (e) { toastError(e); } finally { busy = false; }
+    return `<div class="pk-tile pk-${cls}" role="status" aria-label="${esc(t.short)} ${esc(txt)}" title="${esc(t.name || t.short)}">
+      <div class="pk-top"><b class="pk-id">${esc(t.short)}</b><span class="pk-count">${t.n}/${t.req}</span></div>
+      <div class="pk-state">${icon(ic).__raw}<span>${esc(txt)}</span></div>${size}</div>`;
+  }).join("");
 }
 
-async function loadHistory() {
-  try {
-    const h = await api.get(`/api/engine/history?day=${today()}&limit=50`);
-    const s = h.summary;
-    const rows = h.rows.map((r) => `<tr><td>${esc(r.Time)}</td><td>${esc(r["Cycle ID"])}</td><td class="${r["Cycle Result"] === "PASS" ? "cell-good" : ""}"><b>${esc(r["Cycle Result"])}</b></td><td>${esc(r["Failure Reason"] || "")}</td><td>${esc(r["Cycle Duration (s)"])}</td></tr>`).join("");
-    mount("#v2-hist", `<div class="small">${s.cycles} cycles · ${s.pass} PASS · ${s.fail} FAIL${s.pass_rate != null ? ` (${Math.round(s.pass_rate * 100)}% pass)` : ""}</div>
-      <table class="tbl"><thead><tr><th>Time</th><th>Cycle</th><th>Result</th><th>Reason</th><th>s</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No cycles today.</td></tr>'}</tbody></table>`);
-  } catch (e) { toastError(e); }
+// ==================================================================== result console
+const fmtS = (s) => (s == null ? "" : s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s`);
+
+/** What the operator sees and can do right now, from the engine state and the camera state. */
+export function consoleModel(live, { camLive, connecting, canRun, needVideo }) {
+  const e = engineOf(live), c = e?.cycle;
+  const done = c?.status === "CYCLE_COMPLETED", running = c?.status === "CYCLE_IN_PROGRESS" && e?.running && camLive;
+  if (done) {
+    const ready = e.box_state === "READY_FOR_NEXT_CYCLE";
+    const step = !camLive ? "start" : ready ? "next" : e.box_confirmed ? "wait" : "box";
+    return { mode: "done", result: c.result, c, step, box: e.box_state, canNext: ready };
+  }
+  if (running) return { mode: "running", c };
+  if (connecting) return { mode: "connecting" };
+  if (camLive) return { mode: "arming" };
+  return { mode: "idle", canStart: canRun && !needVideo, needVideo, canRun };
+}
+
+export function consoleKey(m) {
+  return JSON.stringify([m.mode, m.result, m.step, m.box, m.canStart, m.c?.cycle_id, m.c?.confirmed, m.c?.reason]);
+}
+
+function reasonsHtml(c) {
+  if (c.result === "PASS") return `<div class="op-why ok">${icon("check").__raw}<span>All required packets confirmed once.${c.reason?.includes("(") ? ` <span class="muted">${esc(c.reason.slice(c.reason.indexOf("(")))}</span>` : ""}</span></div>`;
+  const parts = String(c.reason || "").split(";").map((x) => x.trim()).filter(Boolean);
+  const nice = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  return `<ul class="op-why-list">${parts.map((x) => `<li>${icon("x").__raw}<span>${esc(nice(x))}</span></li>`).join("")}</ul>`;
+}
+
+export function renderConsole(m) {
+  const trial = m.result === "TRIAL_PASS";
+  let head;
+  if (m.mode === "done") {
+    head = `<div class="verdict op-verdict ${trial ? "UNCERTAIN" : esc(m.result)}" id="verdict" role="status" aria-live="assertive">${esc(trial ? "TRIAL PASS" : m.result)}</div>
+      <div class="op-meta"><span>Cycle ${esc(String(m.c.cycle_id).slice(-8))}</span>${m.c.duration_s != null ? `<span>${fmtS(m.c.duration_s)}</span>` : ""}${m.c.corrections ? `<span>Auto-corrected ${m.c.corrections}×</span>` : ""}</div>
+      ${reasonsHtml(m.c)}`;
+  } else if (m.mode === "running") {
+    const pct = m.c.required_total ? Math.round((m.c.confirmed / m.c.required_total) * 100) : 0;
+    const identifying = m.c.unknown?.length || 0;
+    head = `<div class="verdict op-verdict INSPECTING" id="verdict" role="status">INSPECTING</div>
+      <div class="op-progress" role="progressbar" aria-valuenow="${m.c.confirmed}" aria-valuemin="0" aria-valuemax="${m.c.required_total}"><i style="width:${pct}%"></i></div>
+      <div class="op-meta"><span><b>${m.c.confirmed} of ${m.c.required_total}</b> packets</span><span id="op-elapsed">${fmtS(m.c.elapsed_s)}</span>${m.c.corrections ? `<span>Auto-corrected ${m.c.corrections}×</span>` : ""}</div>
+      <div class="small muted" id="reasons">${identifying ? `Still identifying ${identifying} packet(s)…` : "Place the packets in any order. Each is counted once."}</div>`;
+  } else {
+    const label = { connecting: "CONNECTING", arming: "STARTING" }[m.mode] || (m.canRun ? "READY" : "NOT READY");
+    head = `<div class="verdict op-verdict IDLE ${m.mode === "idle" && !m.canRun ? "FAIL" : ""}" id="verdict" role="status">${label}</div>
+      <div class="small muted" id="reasons">${m.mode === "idle" ? (m.needVideo ? "Choose a test video below." : m.canRun ? "Press Start to open the camera and begin." : "Inspection is blocked. See Setup below.") : "One moment…"}</div>`;
+  }
+  const stop = `<button class="btn" id="op-stop">${icon("stop").__raw} Stop camera</button>`;
+  let main = "";
+  if (m.mode === "idle") main = `<button class="btn btn-primary btn-xl" id="op-start" ${m.canStart ? "" : "disabled"}>${icon("play").__raw} Start</button>`;
+  else if (m.mode === "running") main = `<button class="btn btn-xl" id="op-finish">Finish cycle</button>${stop}`;
+  else if (m.mode === "done" && m.step === "start") main = `<button class="btn btn-primary btn-xl" id="op-start">${icon("play").__raw} Start next</button>`;
+  else if (m.mode === "done" && m.step === "box") main = `<button class="btn btn-primary btn-xl" id="op-box">Box removed</button>${stop}`;
+  else if (m.mode === "done" && m.step === "wait") main = `<button class="btn btn-xl" disabled>Waiting for a clear view…</button>${stop}`;
+  else if (m.mode === "done" && m.step === "next") main = `<button class="btn btn-primary btn-xl" id="op-next">Next cycle</button>${stop}`;
+  else main = stop;
+  const stepTxt = m.mode !== "done" ? "" : { box: "Take the finished box away, then confirm.", wait: "Clear the view so the camera can see the area is empty.", next: "Ready for the next box.", start: "" }[m.step];
+  mount("#op-run", `<div class="op-console">${head}<div class="op-actions">${main}</div>
+    ${stepTxt ? `<div class="small muted">${stepTxt}</div>` : ""}<div id="op-msg"></div></div>`);
+}
+
+export function updateElapsed(live) {
+  const el = $("#op-elapsed");
+  const s = engineOf(live)?.cycle?.elapsed_s;
+  if (el && s != null) el.textContent = fmtS(s);
+}
+
+// ==================================================================== status strip + technical table
+export function renderStrip(live, sourceLabel) {
+  const box = $("#op-strip"), rec = $("#stage-rec");
+  const e = engineOf(live);
+  if (rec) rec.hidden = !e?.recording?.file;
+  if (!box) return;
+  if (!e) { if (box.dataset.k) { box.dataset.k = ""; box.innerHTML = ""; } return; }
+  const h = e.model_health || {}, sp = e.specialist_health || {}, st = live.stats || {};
+  const flowing = st.ai_fps > 0;
+  const fs = st.frame_size ? `${st.frame_size[0]}×${st.frame_size[1]}` : "";
+  const items = [
+    [h.ready ? "ok" : "bad", `${h.ready ? "Model" : "Model NOT ready"} v${h.version ?? ""}`, `${h.name || ""}${h.error ? " - " + h.error : ""}`],
+    [h.device?.includes("gpu") ? "ok" : "warn", `${h.runtime || "runtime ?"} ${h.device || ""}`.trim(), "Detector runtime"],
+    [sp.ready ? "ok" : "", sp.ready ? `Classifier ${sp.mode === "correct" ? "auto-correct" : sp.mode}` : `Classifier ${sp.mode || "off"}`, sp.ready && !sp.calibrated ? "Acceptance thresholds not calibrated on enough validation crops" : (sp.error || "")],
+    ["", sourceLabel || "", "Input"], ["", fs, "Frame size"],
+    [flowing && st.ai_fps < 5 ? "warn" : "", flowing ? `${st.ai_fps} fps` : "", "Frames analysed per second (last few seconds)"],
+    [flowing && st.inference_ms > 200 ? "warn" : "", flowing ? `${Math.round(st.inference_ms)} ms` : "", "Analysis time of the last frame"],
+  ].filter((x) => x[1]);
+  const html = items.map(([k, t, tip]) => `<span class="op-s ${k}" title="${esc(tip)}">${esc(t)}</span>`).join("");
+  if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
+}
+
+export function renderTracks(live) {
+  const e = engineOf(live), card = $("#v2-card");
+  if (!card) return;
+  card.hidden = !e;
+  if (!e) return;
+  const n = $("#v2-count");
+  if (n) n.textContent = (e.tracks || []).length;
+  if (!card.open) return;
+  const rows = (e.tracks || []).map((t) => {
+    const s = t.specialist;
+    const spc = s ? `${esc(s.status)}${s.top_prob != null ? ` ${Math.round(s.top_prob * 100)}%` : ""}` : "—";
+    return `<tr><td>${t.track_id}</td><td><b>${esc((t.identity || t.class || "").split("_")[0])}</b>${t.identity ? "" : "?"}</td><td class="num">${t.conf ?? ""}</td><td>${esc((t.state || "").replaceAll("_", " ").toLowerCase())}</td><td>${spc}${t.corrected_votes ? ' <span class="badge b-info">corrected</span>' : ""}</td><td class="small muted">${esc(t.vote_reason || "")}</td></tr>`;
+  }).join("");
+  const c = e.cycle || {};
+  const html = `<div class="small muted">Cycle <b>${esc(c.cycle_id || "—")}</b> · recipe rev ${esc(e.recipe_revision ?? "—")} · ${esc(e.box_state || "")}</div>
+    <div class="table-wrap"><table class="t small"><thead><tr><th>Track</th><th>Packet</th><th class="num">Conf.</th><th>State</th><th>Classifier</th><th>Reason</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="6" class="muted">No packet in view.</td></tr>'}</tbody></table></div>
+    <div class="row mt-s"><button class="btn btn-sm" id="v2-reset">Reset / recovery…</button></div>`;
+  const body = $("#v2");
+  if (body.dataset.h !== html) {
+    body.dataset.h = html; body.innerHTML = html;
+    $("#v2-reset").onclick = resetDialog;
+  }
+}
+
+async function resetDialog() {
+  const r = await formDialog({
+    title: "Reset / recovery", submitText: "Reset cycle",
+    intro: '<p class="small">The current cycle is closed as FAIL and kept in the history. The reset is recorded in the audit log.</p>',
+    fields: [{ name: "reason", label: "Reason", required: true, full: true },
+      { name: "pin", label: "Supervisor PIN", type: "password", hint: "only if one is configured", full: true }],
+    onSubmit: (v) => api.post("/api/engine/reset", v),
+  }).catch(toastError);
+  if (r) toast("Cycle reset - recorded in the audit log");
+}
+
+// ==================================================================== today's numbers + cycle history
+export const localDay = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export async function loadToday(ctx) {
+  const day = localDay(), q = `day=${day}&product_id=${encodeURIComponent(ctx.product_id)}&variant_id=${encodeURIComponent(ctx.variant_id)}`;
+  const x = `from=${day}&to=${day}&product_id=${encodeURIComponent(ctx.product_id)}&variant_id=${encodeURIComponent(ctx.variant_id)}`;
+  const h = await api.get(`/api/engine/history?${q}&limit=15`);
+  const s = h.summary;
+  const tile = (v, l, cls = "") => `<div class="op-stat ${cls}"><b>${v}</b><span>${l}</span></div>`;
+  mount("#op-today", tile(s.cycles, "Cycles") + tile(s.pass, "Pass", s.pass ? "ok" : "") + tile(s.fail, "Fail", s.fail ? "bad" : "")
+    + tile(s.pass_rate != null ? `${Math.round(s.pass_rate * 100)}%` : "—", "Pass rate") + tile(s.mean_duration_s != null ? `${Math.round(s.mean_duration_s)} s` : "—", "Avg. cycle"));
+  const ex = $("#op-exports");
+  if (ex) ex.innerHTML = `<a class="btn btn-sm" href="/api/history/export?format=xlsx&${x}" download>${icon("download").__raw} Excel</a><a class="btn btn-sm" href="/api/history/export?format=csv&${x}" download>CSV</a>`;
+  const badge = (r) => `<span class="badge ${r === "PASS" ? "b-pass" : r === "TRIAL_PASS" ? "b-warn" : "b-fail"}">${esc(r === "TRIAL_PASS" ? "TRIAL" : r)}</span>`;
+  const rows = h.rows.map((r) => `<tr><td>${esc(r.Time)}</td><td>${badge(r["Cycle Result"])}</td><td class="op-reason-cell">${esc(r["Failure Reason"] || "—")}</td><td class="num">${r["Cycle Duration (s)"] === "" ? "—" : Math.round(+r["Cycle Duration (s)"])}</td></tr>`).join("");
+  mount("#records", rows ? `<div class="table-wrap"><table class="t"><thead><tr><th>Time</th><th>Result</th><th>Reason</th><th class="num">Sec</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : '<div class="empty small">No cycles yet today.</div>');
 }

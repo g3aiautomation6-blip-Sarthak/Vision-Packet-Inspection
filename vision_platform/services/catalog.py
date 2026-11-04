@@ -688,6 +688,8 @@ class CatalogService:
             out.append(rec)
         if not out:
             raise CatalogError("a recipe needs at least one packet")
+        if tt.recipe_field != "outcome" and all(x.get("required") is False for x in out):
+            raise CatalogError("a recipe needs at least one required packet - otherwise an empty box would pass")
         if tt.recipe_field == "outcome" and not any(x["outcome"] == "pass" for x in out):
             raise CatalogError("a classification recipe needs at least one class with outcome 'pass'")
         return out

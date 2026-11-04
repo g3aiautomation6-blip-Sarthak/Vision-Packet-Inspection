@@ -169,9 +169,14 @@ verification:                           # optional PRODUCT-SPECIFIC MobileNet id
     min_samples_per_class: 5
 
 inspection_engine:                     # inspection engine v2 (vision_platform/inspection_engine, docs/INSPECTION_ENGINE_AUDIT.md)
-  variants:                            # "product/variant": v2 | v2_candidate | legacy (unlisted = legacy engine)
+  variants:                            # "product/variant": v2 | v2_candidate | legacy (unlisted = default_engine)
     3_6kw/standard: v2                 # 2026-10-31: engine v2 for 3.6 kW live inspection (model_v019 deployed);
                                        # rollback: v2_candidate (+ redeploy model_v009) or legacy
+    kw/standard: legacy                # existing product: keeps the engine it had
+  default_engine: v2                   # every product added from now on
+  new_product_settings:                # ... and its detection: what the trained model sees in view is detected and counted
+    placement: {mode: seen, infer_hidden_placement: false}   # no stillness, no inverter, no size / look-alike rules
+    identity: {window: 10, min_votes: 5, min_share: 0.70}    # 5 agreeing frames at the recipe's confidence (calibrate)
   release:
     automatic_pass: true               # replays of test-1 / test-2 (2026-10-31) correct -> real PASS / FAIL;
                                        # false = TRIAL_PASS (not released) only
@@ -188,9 +193,18 @@ inspection_engine:                     # inspection engine v2 (vision_platform/i
     reassociate_s: 8.0                 # a counted packet re-placed elsewhere within 8 s (one box diagonal) = same packet
                                        # (test-2: P5 counted in the palm, then put in the top slot 5.5 s later)
     infer_hidden_placement: true       # confirmed packet vanishing inside the box (top slot / under foam) = placed,
+    unknown_min_conf: 0.50             # a still box must reach this ...
+    unknown_min_frames: 3              # ... for this many frames to be an unresolved packet; else it is detector noise
     hidden_confirm_s: 2.0              # flagged "inferred" in the evidence (test-2: P1 invisible in the top slot)
   variant_settings:                    # product-specific recognition rules (no packet names in the engine code)
     3_6kw/standard:
+      size_checks:                     # physical length, fraction of the frame height, fixed camera (size_check.py)
+        P6_3.6kw:                      # correct stand lying still measured 0.451-0.474 in 8 recordings (2026-11-02)
+          max_long_frac: 0.50          # real wrong stand measured 0.526-0.543 (2026-11-02); re-measure if the camera moves
+          label: stand
+          detect_by_color: true        # YOLO is weak on the stand (often < 0.5): also found by its blue shape
+          still_s: 0.4                 # judged after this long still
+          color_hsv: {hue: [90, 135], min_sat: 25, min_val: 90}   # the blue metal, against brown cardboard
       auto_complete_s: 1.5             # cycle closes 1.5 s after the 6th packet is confirmed (production pace)
       identity: {window: 15, min_votes: 6, min_share: 0.75}   # ~1 s of agreeing frames at live speed (13-19 fps);
                                        # 3 votes = 0.2 s let a fleeting P1/P2/P3 label lock the identity (2026-11-02)

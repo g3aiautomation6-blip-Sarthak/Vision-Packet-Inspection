@@ -9,8 +9,6 @@ Writes are atomic (temp file + replace) for JSON; the event log is append-only. 
 """
 from __future__ import annotations
 
-import csv
-import io
 import json
 import os
 import time
@@ -92,7 +90,10 @@ class CycleStore:
             if (date_from and d.name < date_from) or (date_to and d.name > date_to):
                 continue
             for p in sorted(d.glob("*.json")):
-                c = json.loads(p.read_text(encoding="utf-8"))
+                try:
+                    c = json.loads(p.read_text(encoding="utf-8"))
+                except ValueError:                        # a damaged file is skipped, never fatal (Health reports it)
+                    continue
                 if product_id and c.get("product_id") != product_id:
                     continue
                 if variant_id and c.get("variant_id") != variant_id:
@@ -107,7 +108,7 @@ def _short(c):
 
 
 class ReportService:
-    """Cycle-wise rows for CSV / Excel + PASS/FAIL statistics (daily, date range, product-wise)."""
+    """Cycle-wise rows + PASS/FAIL statistics (daily, date range, product-wise)."""
 
     def __init__(self, store, catalog=None):
         self.store, self.catalog = store, catalog
@@ -149,45 +150,3 @@ class ReportService:
                 "pass_rate": round(p / n, 4) if n else None,
                 "cycles_with_duplicates": dup, "cycles_with_missing": mis, "cycles_with_unknown": unk,
                 "mean_duration_s": round(sum(dur) / len(dur), 1) if dur else None}
-
-    @staticmethod
-    def columns(rows):
-        """Union of the rows' columns (products with different recipes in one export), first-seen order."""
-        fixed = ["Duplicate Packets", "Missing Packets", "Unknown Events", "Cycle Result", "Failure Reason",
-                 "Cycle Duration (s)", "Box Cleared"]
-        cols = []
-        for r in rows:
-            cols += [k for k in r if k not in cols and k not in fixed]
-        return (cols or ["Date", "Time", "Cycle ID", "Product", "Recipe"]) + fixed
-
-    def csv_bytes(self, rows):
-        buf = io.StringIO()
-        cols = self.columns(rows)
-        w = csv.DictWriter(buf, fieldnames=cols, restval="", lineterminator="\r\n")
-        w.writeheader()
-        w.writerows(rows)
-        return ("﻿" + buf.getvalue()).encode("utf-8")        # BOM: Excel opens UTF-8 correctly
-
-    def xlsx_bytes(self, rows, title="Inspection cycles"):
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, PatternFill
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "Cycles"
-        cols = self.columns(rows)
-        ws.append(cols)
-        for c in ws[1]:
-            c.font = Font(bold=True)
-        for r in rows:
-            ws.append([r.get(k, "") for k in cols])
-            res = ws.cell(row=ws.max_row, column=cols.index("Cycle Result") + 1) if "Cycle Result" in cols else None
-            if res is not None and res.value in ("PASS", "FAIL"):
-                res.fill = PatternFill("solid", fgColor="C6EFCE" if res.value == "PASS" else "FFC7CE")
-        for i, k in enumerate(cols, 1):
-            ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = max(10, min(40, len(k) + 4))
-        s = wb.create_sheet("Summary")
-        for k, v in self.summary(rows).items():
-            s.append([k, v])
-        buf = io.BytesIO()
-        wb.save(buf)
-        return buf.getvalue()
