@@ -37,6 +37,11 @@ DEFAULTS = {
     "recognition": {                     # PRODUCT configuration (variant_settings) - never packet names in code
         "no_identity_in_hand": [],       # recipe classes whose identity is NOT accepted while held / moving
         "lookalike_classes": [],         # classes a dedicated look-alike classifier may decide between
+        "lookalike_other_class": None,   # a box read as a look-alike that the classifier FIRMLY calls "not a look-alike"
+                                         # is this class (physical.py; needs the look-alike classifier)
+        "multi_piece_classes": [],       # recipe classes whose contents may arrive as 1, 2, 3 ... separate pieces /
+                                         # bags: every further object read as that class is a PIECE of the packet
+                                         # already counted (joins it at once) - never a duplicate (physical.py)
         "lookalike_classifier": {"mode": "disabled",   # disabled | advisory | correct | authoritative
                                  "checkpoint": None, "threads": 2, "device": None},
         "geometry": "advisory"},         # OpenCV shape / colour evidence: never decides

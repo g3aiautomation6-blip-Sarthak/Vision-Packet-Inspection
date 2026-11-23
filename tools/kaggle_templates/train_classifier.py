@@ -258,7 +258,7 @@ def main(argv=None):
     (out / "metrics.json").write_text(json.dumps(res, indent=1))
     model.eval().cpu()
     torch.onnx.export(model, torch.randn(1, 3, size, size), str(out / "model.onnx"), input_names=["x"],
-                      output_names=["logits"], dynamic_axes={"x": {0: "b"}, "logits": {0: "b"}}, opset_version=17)
+                      output_names=["logits"], dynamic_axes={"x": {0: "b"}, "logits": {0: "b"}}, opset_version=17, dynamo=False)
     (out / "config.json").write_text(json.dumps({
         "classes": classes, "imgsz": size, "pad": float(pkg.get("crop_pad", cfg["crop_pad"])),
         "preprocessing": {"resize": "letterbox", "pad_value": 114, "channels": "RGB", "mean": MEAN, "std": STD,

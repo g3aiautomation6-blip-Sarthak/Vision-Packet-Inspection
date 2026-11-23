@@ -1,0 +1,27 @@
+{
+ "format": "onnx",
+ "file": "weights_544x960.onnx",
+ "device": "cpu",
+ "imgsz": [
+  544,
+  960
+ ],
+ "source_sha256": "494e4030c2dad746d7b919802c2507cab0dbd89f0027fded39678b9932f7ebd5",
+ "onnx_sha256": "a2d19725cc8fedf6a725710c97a8b62bf0cd43581ac38d7e61bc848cb08be143",
+ "created": "2026-11-20 16:59:17",
+ "passed": true,
+ "parity": {
+  "frames": 91,
+  "videos": [
+   "workspace/acceptance_videos/test-1.mp4",
+   "workspace/acceptance_videos/test-2.mp4"
+  ],
+  "detections_ge_0_5": 40,
+  "matched": 40,
+  "max_conf_diff": 0.0
+ },
+ "latency_ms": {
+  "pytorch_mean": 122.7,
+  "onnx_mean": 71.5
+ }
+}

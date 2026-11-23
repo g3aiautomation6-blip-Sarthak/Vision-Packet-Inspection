@@ -1,0 +1,41 @@
+{
+ "classes": [
+  "P1_3.6kw",
+  "P2_3.6kw",
+  "P3_3.6kw",
+  "P4_3.6kw",
+  "P5_3.6kw",
+  "P6_3.6kw"
+ ],
+ "imgsz": 384,
+ "pad": 0.15,
+ "preprocessing": {
+  "resize": "letterbox",
+  "pad_value": 114,
+  "channels": "RGB",
+  "mean": [
+   0.485,
+   0.456,
+   0.406
+  ],
+  "std": [
+   0.229,
+   0.224,
+   0.225
+  ],
+  "scale": 255.0,
+  "output": "logits"
+ },
+ "reject": {
+  "class_thresholds": {
+   "P1_3.6kw": 0.5,
+   "P2_3.6kw": 0.5,
+   "P3_3.6kw": 0.5,
+   "P4_3.6kw": 0.5,
+   "P5_3.6kw": 0.5,
+   "P6_3.6kw": 0.5
+  },
+  "margin": 0.15,
+  "fixed_on": "validation"
+ }
+}

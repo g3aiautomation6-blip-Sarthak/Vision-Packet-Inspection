@@ -59,10 +59,14 @@ class ValidationEngine:
         result = FAIL if reasons else PASS
         inferred = [prefix_of(r["identity"]) for r in cycle.get("confirmed", []) if r.get("inferred")]
         absent = [prefix_of(c) for c in recipe.get("optional") or {} if not counts.get(c)]
-        ok = "all required packets confirmed exactly once" + (
+        pieces = {}
+        for p in cycle.get("pieces") or []:
+            pieces[p["identity"]] = pieces.get(p["identity"], 1) + 1
+        ok = "all required packets confirmed exactly once" + "".join(
+            f" ({prefix_of(c)} in {n} pieces)" for c, n in sorted(pieces.items())) + (
             f" ({', '.join(inferred)} by hidden placement)" if inferred else "") + (
             f" (optional {', '.join(absent)} not added)" if absent else "")
         return {"result": result, "inferred": inferred,
                 "reason": "; ".join(reasons) if reasons else ok,
                 "reasons": reasons, "missing": missing, "duplicates": duplicates, "unexpected": unexpected,
-                "unresolved": len(unresolved), "counts": dict(counts)}
+                "unresolved": len(unresolved), "counts": dict(counts), "pieces": pieces}

@@ -56,6 +56,7 @@ def main():
     ap.add_argument("--video", required=True)
     ap.add_argument("--fps", type=float, default=10.0)
     ap.add_argument("--required", nargs="+", required=True)
+    ap.add_argument("--optional", nargs="*", default=[], help="recipe rows that may be absent (e.g. P6_3.6kw)")
     ap.add_argument("--config", help="optional JSON with engine config overrides")
     ap.add_argument("--variant", default="3_6kw/standard", help="product/variant whose platform_config settings apply")
     ap.add_argument("--specialist", choices=["config", "disabled", "correct", "force-authoritative"], default="config",
@@ -84,6 +85,7 @@ def main():
         print("recognition rules:", cfg["recognition"]["no_identity_in_hand"], "| placement:",
               {k: cfg["placement"][k] for k in ("stable_s", "measured_jitter")})
         eng = InspectionEngine(cfg, "replay", "replay", {"revision": None, "required": {c: 1 for c in a.required},
+                                                         "optional": {c: 1 for c in a.optional},
                                                          "fail_on_unexpected": True, "min_confidence": 0.5},
                                Path(td) / "store", detector=det, classifier=spec)
         cap = cv2.VideoCapture(a.video)

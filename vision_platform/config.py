@@ -33,7 +33,12 @@ DEFAULTS = {
     "evidence": {"min_heldout_instances_per_class": 10, "min_heldout_instances_high_risk": 20,
                  "high_risk_classes": [], "require_pass_case": True,
                  "require_missing_case": True, "require_duplicate_case": True, "video_ai_stride": 3},
-    "live": {"uncertain_margin": 0.15, "min_covisible_frames": 5},
+    # transport of the live video between the station's browser and the backend:
+    #   auto   - WebRTC (browser camera) when a network adapter has an IP, else / when WebRTC fails: local mode
+    #   webrtc - always WebRTC (needs an adapter with an IP address - LAN cable, Wi-Fi or a loopback adapter)
+    #   local  - never WebRTC: the backend opens the USB camera (OpenCV) and the page shows the annotated video as an
+    #            MJPEG image from 127.0.0.1 - works with no network at all
+    "live": {"uncertain_margin": 0.15, "min_covisible_frames": 5, "transport": "auto"},
     # object EXISTENCE vs class IDENTITY: the detector's confidence is the existence score; an identity specialist
     # (e.g. P2/P3) only decides WHICH class. "fused" = legacy POC2 behaviour (fused identity confidence replaces it).
     "fusion": {"existence_score": "detector", "min_existence_for_identity_lift": 0.40},
@@ -50,7 +55,7 @@ DEFAULTS = {
                                    "yolo11s": "assets/base_weights/yolo11s.pt"}, "epochs": 50,
                  "imgsz": 640, "batch": 8, "patience": 15, "cpu_threads": 0, "low_priority": True,
                  "min_free_gb": 2.0},
-    "camera": {"default_index": 0},
+    "camera": {"default_index": 0, "width": 1280, "height": 720},   # backend (OpenCV) camera: requested size
     # Augment & Train (services/augment.py): defaults; each product variant can store its own (Training page)
     # target_variants: generated variants per run (derived per image from the training originals, CPU-friendly);
     # multiplier: maximum variants of one original; default_epochs: epochs of a new Augment & Train run

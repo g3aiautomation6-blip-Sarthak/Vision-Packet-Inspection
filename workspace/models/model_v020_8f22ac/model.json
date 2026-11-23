@@ -1,0 +1,92 @@
+{
+ "id": "model_v020_8f22ac",
+ "version": 20,
+ "name": "3.6kW YOLO11s production retrain (Kaggle 2026-11-20)",
+ "adapter": "ultralytics_detect",
+ "task_type": "detection",
+ "framework": "ultralytics_detect",
+ "weights": "weights.pt",
+ "md5": "f0d494cdf0c31ae87fa094f87ae7ab48",
+ "classes": [
+  "P1_3.6kw",
+  "P2_3.6kw",
+  "P3_3.6kw",
+  "P4_3.6kw",
+  "P5_3.6kw",
+  "P6_3.6kw"
+ ],
+ "preprocessing": {},
+ "lineage": {
+  "dataset_package": "3_6kw_standard_yolo11_production_20261119_154239",
+  "dataset_version": "production_20261119_154239"
+ },
+ "status": "approved",
+ "origin": {
+  "type": "imported",
+  "source_path": "exports/outputs/detector/best.pt",
+  "package_id": "kaggle_20261120",
+  "dataset_package": "3_6kw_standard_yolo11_production_20261119_154239"
+ },
+ "training_metrics": {
+  "val_map50": 0.951455648742581,
+  "test_map50": 0.9623598741749269,
+  "test_per_class": {
+   "P1_3.6kw": {
+    "precision": 0.9987036134840583,
+    "recall": 1.0,
+    "map50": 0.995
+   },
+   "P2_3.6kw": {
+    "precision": 0.938256122581516,
+    "recall": 0.7868852459016393,
+    "map50": 0.9071557170066615
+   },
+   "P3_3.6kw": {
+    "precision": 0.8812865770046191,
+    "recall": 0.9825710603371389,
+    "map50": 0.9243391296823977
+   },
+   "P4_3.6kw": {
+    "precision": 0.9873841715660929,
+    "recall": 0.9487179487179487,
+    "map50": 0.9782332681017613
+   },
+   "P5_3.6kw": {
+    "precision": 0.9602445757938146,
+    "recall": 0.975609756097561,
+    "map50": 0.9826875
+   },
+   "P6_3.6kw": {
+    "precision": 0.985825155261306,
+    "recall": 0.9642857142857143,
+    "map50": 0.9867436302587399
+   }
+  }
+ },
+ "evaluations": [],
+ "created_at": "2026-11-20T16:58:31",
+ "created_by": "SM 464",
+ "notes": "Trained on Kaggle T4, 147 epochs (best 107), imgsz 960; test P1 P/R 0.999/1.0",
+ "decisions": [
+  {
+   "action": "approve",
+   "reason": "2026-11-20 user request: production test of the Kaggle retrain alongside v019 (selectable on the inspection page)",
+   "model_md5": "f0d494cdf0c31ae87fa094f87ae7ab48",
+   "model_check_id": null,
+   "model_check_status": null,
+   "model_version": 20,
+   "by": "SM 464",
+   "at": "2026-11-20T16:58:31"
+  },
+  {
+   "action": "deploy",
+   "reason": "inspection page: profile 'New - YOLO11 v020 + Kaggle classifier'",
+   "product_id": "3_6kw",
+   "variant_id": "standard",
+   "model_version": 20,
+   "by": "SM 464",
+   "at": "2026-11-20T17:19:15"
+  }
+ ],
+ "architecture": "yolo11s"
+}

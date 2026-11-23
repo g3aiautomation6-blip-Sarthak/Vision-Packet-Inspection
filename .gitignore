@@ -10,6 +10,9 @@ backups/
 *.bin
 *_openvino_model/
 
+# Training packages / Kaggle outputs (GBs - kept locally)
+exports/
+
 # Media and archives
 *.mp4
 *.avi
@@ -61,6 +64,8 @@ workspace/models/*
 !workspace/models/model_v009_f9231d/**
 !workspace/models/model_v019_882cd6/
 !workspace/models/model_v019_882cd6/**
+!workspace/models/model_v020_8f22ac/
+!workspace/models/model_v020_8f22ac/**
 !workspace/models/specialists/
 workspace/models/specialists/*
 !workspace/models/specialists/spec_20261013_111154_6e8124/

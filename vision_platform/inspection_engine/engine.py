@@ -341,6 +341,8 @@ class InspectionEngine:
                     "required_total": sum(must.values()),
                     "counts": dict(s["counts"]), "missing": missing,
                     "duplicates": [d["identity"] for d in s["duplicates"]],
+                    "pieces": {c: 1 + sum(p["identity"] == c for p in s.get("pieces", []))
+                               for c in {p["identity"] for p in s.get("pieces", [])}},
                     "unexpected": [d["identity"] for d in s["unexpected"]],
                     "unknown": [u for u in s["unknown_events"] if not u["resolved"]],
                     "rejected": len(s["rejected"]), "recovered": s.get("recovered", False),

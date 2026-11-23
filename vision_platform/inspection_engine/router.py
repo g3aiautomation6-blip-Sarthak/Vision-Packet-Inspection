@@ -22,6 +22,8 @@ class RecognitionRouter:
         self.min_conf = float(min_identity_conf if min_identity_conf is not None else cfg["identity"]["min_conf"])
         self.placed_only = set(r["no_identity_in_hand"])
         self.lookalike = set(r["lookalike_classes"])
+        self.multi_piece = set(r.get("multi_piece_classes") or ())   # classifier asked too: evidence only (physical.py)
+        self.other_class = r.get("lookalike_other_class")   # the look-alikes' sibling (one bag)
         self.clf_mode = r["lookalike_classifier"]["mode"] if classifier is not None else "disabled"
         self.classifier, self.geometry = classifier, geometry
 
@@ -29,6 +31,31 @@ class RecognitionRouter:
         """det: Det; placed: track is stable above the inverter; crop_fn(): BGR crop of the packet (lazy)."""
         v = {"t": t, "identity": det.class_name, "conf": round(det.conf, 4), "accepted": False, "source": "detector",
              "context": "above_inverter" if placed else "in_hand"}
+        if det.class_name in self.multi_piece and placed and self.clf_mode != "disabled" and crop_fn is not None:
+            # "is this really not a P2 / P3?" - evidence; asked also below the vote confidence: a bag with only some
+            # pieces of P1 often stays under it (physical.py: low-confidence pieces)
+            v["specialist"] = dict(self.classifier.classify(crop_fn(), yolo_class=det.class_name))
+            r = v["specialist"]
+            knows = det.class_name in (getattr(self.classifier, "map", {}) or {}).values()
+            if (knows and self.clf_mode == "correct" and det.conf >= self.min_conf and r.get("identity") in self.lookalike):
+                # a classifier that KNOWS P1 confidently says P2 / P3: the detector's P1 is corrected (real P2 read P1)
+                return {**v, "identity": r["identity"], "accepted": True, "source": "specialist_correction",
+                        "corrected_from": det.class_name,
+                        "reason": f"auto-corrected {det.class_name} -> {r['identity']} ({r.get('reason')})"}
+        if (det.class_name == self.other_class and det.class_name not in self.multi_piece
+                and det.conf >= self.min_conf and self.clf_mode == "correct" and crop_fn is not None
+                and det.class_name in (getattr(self.classifier, "map", {}) or {}).values()):
+            # 2026-11-21: a P2 bag read P1 by the detector. A classifier that KNOWS that class and confidently says
+            # P2 / P3 corrects the vote (placed) or withholds it (in the hand, where P2 / P3 never vote - so the
+            # wrong P1 cannot lock in while it is carried); any other answer changes nothing (not even as evidence)
+            r = self.classifier.classify(crop_fn(), yolo_class=det.class_name)
+            if r.get("identity") in self.lookalike and not placed and r["identity"] in self.placed_only:
+                return {**v, "specialist": dict(r), "identity": None, "source": "specialist",
+                        "reason": f"classifier says {r['identity']} - not accepted in the hand ({r.get('reason')})"}
+            if r.get("identity") in self.lookalike:
+                return {**v, "specialist": dict(r), "identity": r["identity"], "accepted": True,
+                        "source": "specialist_correction", "corrected_from": det.class_name,
+                        "reason": f"auto-corrected {det.class_name} -> {r['identity']} ({r.get('reason')})"}
         if det.conf < self.min_conf:
             return {**v, "identity": None, "reason": f"conf {det.conf:.2f} < {self.min_conf}"}
         if det.class_name in self.placed_only and not placed:

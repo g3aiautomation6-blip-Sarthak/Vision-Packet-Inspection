@@ -22,6 +22,7 @@ class LiveHub:
         self._lock = threading.Lock()
         self.camera_owner = None                  # None | "live" | "capture"
         self._jpeg, self._seq, self._last_enc = None, 0, 0.0
+        self._jpeg_seq = -1
         self.events = []                          # source end / disconnect messages for the page
         self.source = None
         self._frame = None                        # newest annotated backend frame (BGR, <= 1280 px wide)
@@ -29,6 +30,41 @@ class LiveHub:
         self._closed_model_id = None              # model of the last closed session (released when another opens)
         from .rtc import RtcHub
         self.rtc = RtcHub(self)
+
+    # ================================================================ browser camera without WebRTC (local mode)
+    def browser_camera_start(self):
+        """The BROWSER keeps the camera (company endpoint protection - Kaspersky webcam control - gives an untrusted
+        python.exe only black frames) and posts its frames over HTTP on 127.0.0.1: no network, no WebRTC needed."""
+        if self.session is None:
+            raise RuntimeError("open the live engine first")
+        self.rtc.close("browser camera over local HTTP")
+        self.session.stop_source()
+        self.claim("live")
+        self.source = "browser camera (local)"
+        return self.state()
+
+    def browser_frame(self, data):
+        """One JPEG from the browser camera -> the same engine call as a WebRTC frame -> annotated for the MJPEG view."""
+        import av
+        import numpy as np
+        live = self.session
+        if live is None:
+            raise RuntimeError("no live session")
+        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            raise ValueError("not a JPEG camera frame")
+        out = live.process_av_frame(av.VideoFrame.from_ndarray(img, format="bgr24"), source_name="browser camera")
+        self._on_frame(out.to_ndarray(format="bgr24") if hasattr(out, "to_ndarray") else img)
+
+    def transport(self):
+        """How the page carries the live video: WebRTC, or local mode (backend camera + MJPEG on 127.0.0.1)."""
+        from .rtc import network_status
+        mode = str((self.p.cfg.get("live") or {}).get("transport", "auto")).lower()
+        mode = mode if mode in ("auto", "webrtc", "local") else "auto"
+        net = network_status()
+        use = "local" if mode == "local" or (mode == "auto" and not net["possible"]) else "webrtc"
+        return {"configured": mode, "use": use, "webrtc": net,
+                "camera_index": int((self.p.cfg.get("camera") or {}).get("default_index", 0))}
 
     # ================================================================ camera ownership
     def claim(self, who):
@@ -71,7 +107,7 @@ class LiveHub:
         if self._mjpeg_clients:                          # JPEG only while a legacy MJPEG viewer is connected
             ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
             if ok:
-                self._jpeg = buf.tobytes()
+                self._jpeg, self._jpeg_seq = buf.tobytes(), self._seq
 
     def latest_frame(self):
         return self._seq, self._frame
@@ -179,22 +215,30 @@ class LiveHub:
         """MJPEG generator: yields each new annotated frame; ends when the session closes."""
         last = -1
         idle = 0
-        self._mjpeg_clients += 1
-        while True:
-            if self.session is None:
+        with self._lock:
+            self._mjpeg_clients += 1
+        try:
+            while self.session is not None:
+                seq, frame = self._seq, self._frame
+                if seq != last and frame is not None:
+                    jpg = self._jpeg if self._jpeg_seq == seq else None
+                    if jpg is None:                       # encoded before this viewer connected / skipped: encode now
+                        ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                        if not ok:
+                            time.sleep(0.02)
+                            continue
+                        jpg = buf.tobytes()
+                    last, idle = seq, 0
+                    yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode() + \
+                        b"\r\n\r\n" + jpg + b"\r\n"
+                else:
+                    idle += 1
+                    if idle > 50 * 600:                   # 10 minutes without a frame: let the client reconnect
+                        return
+                    time.sleep(0.02)
+        finally:                                          # also when the page drops the picture (GeneratorExit)
+            with self._lock:
                 self._mjpeg_clients -= 1
-                return
-            if self._seq != last and self._jpeg is not None:
-                last = self._seq
-                idle = 0
-                yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(self._jpeg)).encode() + \
-                    b"\r\n\r\n" + self._jpeg + b"\r\n"
-            else:
-                idle += 1
-                if idle > 20 * 600:                       # 10 minutes without a frame: let the client reconnect
-                    self._mjpeg_clients -= 1
-                    return
-                time.sleep(0.05)
 
     # ================================================================ capture for datasets
     def grab_frames(self, index, n=1, interval_s=0.5):

@@ -1,0 +1,31 @@
+{
+ "format": "openvino",
+ "file": "weights_544x960_openvino_model",
+ "device": "intel:gpu",
+ "imgsz": [
+  544,
+  960
+ ],
+ "source_sha256": "494e4030c2dad746d7b919802c2507cab0dbd89f0027fded39678b9932f7ebd5",
+ "created": "2026-11-20 16:59:46",
+ "passed": true,
+ "parity": {
+  "frames": 91,
+  "videos": [
+   "workspace/acceptance_videos/test-1.mp4",
+   "workspace/acceptance_videos/test-2.mp4"
+  ],
+  "detections_ge_0_5": 40,
+  "matched": 38,
+  "max_conf_diff": 0.0101
+ },
+ "latency_ms": {
+  "pytorch_mean": 132.4,
+  "openvino_mean": 46.6
+ },
+ "accepted": {
+  "by": "SM 464 (user approval 2026-11-21)",
+  "at": "2026-11-21",
+  "reason": "2 of 40 strict-parity misses are FP16 rounding only: same class both times (box IoU 0.899 vs 0.90 limit; conf diff 0.021 vs 0.02 limit). User accepted so v020 runs on the Intel iGPU like v019 (live lag on ONNX/CPU)."
+ }
+}

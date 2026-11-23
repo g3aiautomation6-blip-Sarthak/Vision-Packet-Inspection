@@ -31,11 +31,18 @@ def load_specialist(ecfg, workspace_root):
     if mode == "disabled" or not c.get("checkpoint"):
         return None, "disabled", {"ready": False, "mode": "disabled", "reason": "not configured for this product"}
     from pathlib import Path
-    from .specialist import LookalikeSpecialist
+    from .specialist import LookalikeSpecialist, OnnxLookalikeSpecialist
     p = Path(c["checkpoint"])
     p = p if p.is_absolute() else Path(workspace_root) / p
     try:
-        sp = LookalikeSpecialist(p, device=c.get("device"), threads=c.get("threads", 2))
+        if p.is_dir():                     # Kaggle ONNX classifier folder (model.onnx + config.json)
+            r = ecfg["recognition"]
+            look = set(r.get("lookalike_classes") or [])
+            if r.get("lookalike_other_class"):
+                look.add(r["lookalike_other_class"])
+            sp = OnnxLookalikeSpecialist(p, look, threads=c.get("threads", 2))
+        else:
+            sp = LookalikeSpecialist(p, device=c.get("device"), threads=c.get("threads", 2))
     except Exception as e:  # noqa: BLE001
         return None, "disabled", {"ready": False, "mode": mode, "error": f"specialist not loaded: {e!r}"[:300]}
     if mode == "authoritative" and not sp.calibrated:
@@ -52,7 +59,14 @@ class LiveSessionV2:
         pid, vid = st["product"]["id"], st["variant"]["id"]
         self.ecfg = engine_config(service.cfg, variant=f"{pid}/{vid}")
         self.candidate = bool(st.get("candidate_test"))
+        from . import profiles
+        self.profile = None if self.candidate else profiles.active(
+            service.cfg, service.ws.root, f"{pid}/{vid}", (st.get("model") or {}).get("id"))
+        profiles.apply(self.ecfg, self.profile)
         spec, spec_mode, self.specialist_health = load_specialist(self.ecfg, service.ws.root)
+        if self.profile:
+            self.specialist_health = {**self.specialist_health, "profile": self.profile["id"],
+                                      "profile_label": self.profile.get("label")}
         self.ecfg["recognition"]["lookalike_classifier"]["mode"] = spec_mode
         rules = st["revision"]["rules"]
         required = dict(st["expected"])

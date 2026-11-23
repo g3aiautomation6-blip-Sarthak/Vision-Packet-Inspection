@@ -31,6 +31,18 @@ class RtcError(RuntimeError):
     pass
 
 
+def network_status():
+    """Can WebRTC connect on this PC right now? aioice (and the browser) only use the IP addresses of network adapters,
+    never 127.0.0.1: with no LAN / Wi-Fi / loopback adapter address there is nothing to connect on."""
+    try:
+        from aioice.ice import get_host_addresses
+        addrs = get_host_addresses(use_ipv4=True, use_ipv6=True)
+    except Exception as e:                                   # pragma: no cover - aiortc missing
+        return {"possible": False, "addresses": [], "reason": f"WebRTC unavailable: {e}"}
+    return {"possible": bool(addrs), "addresses": addrs,
+            "reason": "" if addrs else "no network adapter has an IP address (LAN cable unplugged / no network)"}
+
+
 def available():
     try:
         import aiortc  # noqa: F401

@@ -68,7 +68,11 @@ class CycleManager:
         s = self.state
         keep = {r["physical_id"]: r for r in s["confirmed"] + s["duplicates"] + s["unexpected"]}
         s["counts"], s["confirmed"], s["duplicates"], s["unexpected"] = {}, [], [], []
+        s["pieces"] = []                              # further pieces / bags of a counted multi-piece packet
         for pid, a in alloc.items():
+            if a["status"] == "piece":
+                s["pieces"].append({"identity": a["identity"], "physical_id": pid, "piece_of": a["piece_of"]})
+                continue
             if a["status"] not in ("counted", "duplicate", "unexpected"):
                 continue
             rec = {**keep.get(pid, {"at": _now()}), "identity": a["identity"], "physical_id": pid,

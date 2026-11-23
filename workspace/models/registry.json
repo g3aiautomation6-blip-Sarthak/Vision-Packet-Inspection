@@ -94,6 +94,16 @@
    "reason": "2026-10-31 user request: YOLO11s + P2/P3 specialist, inspection engine v2. Rollback: redeploy model_v009_f9231d",
    "by": "SM 464",
    "at": "2026-10-31T18:21:34"
+  },
+  {
+   "model_id": "model_v020_8f22ac",
+   "product_id": "3_6kw",
+   "variant_id": "standard",
+   "previous_model_id": "model_v019_882cd6",
+   "action": "deploy",
+   "reason": "inspection page: profile 'New - YOLO11 v020 + Kaggle classifier'",
+   "by": "SM 464",
+   "at": "2026-11-20T17:19:15"
   }
  ]
 }

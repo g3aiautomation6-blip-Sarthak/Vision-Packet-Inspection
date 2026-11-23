@@ -814,7 +814,7 @@ class CandidateTrace:
             self._fh.close()
 
 
-def open_source(camera_index=None, video_path=None):
+def open_source(camera_index=None, video_path=None, width=1280, height=720):
     """Open a camera or a video file and read its first frame -> (capture, name, first frame, fps; 0 for cameras).
     Every failure raises InspectionUnavailable with an operator-readable reason (never an empty / black stream)."""
     import cv2
@@ -824,9 +824,7 @@ def open_source(camera_index=None, video_path=None):
         cap = cv2.VideoCapture(str(video_path))
         name = os.path.basename(str(video_path))
     else:
-        idx = int(camera_index or 0)
-        cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(idx)
-        name = f"camera {idx}"
+        return _open_camera(int(camera_index or 0), width, height)
     if not cap.isOpened():
         cap.release()
         raise InspectionUnavailable(f"cannot open {name}")
@@ -835,6 +833,39 @@ def open_source(camera_index=None, video_path=None):
         cap.release()
         raise InspectionUnavailable(f"{name} delivers no frames")
     return cap, name, frame, (cap.get(cv2.CAP_PROP_FPS) if video_path else 0)
+
+
+BLACK_MEAN = 3.0          # mean grey level (0-255) below which a camera frame is black, not a picture
+
+
+def _open_camera(idx, width, height, attempts=3, settle_s=2.0):
+    """A USB camera through DirectShow at the requested size. A camera that another program still holds (a browser tab
+    that just released it, Teams, the Camera app) or a closed privacy shutter delivers only BLACK frames, slowly: that
+    is retried (the other program needs a moment to let go) and then refused with the reason - never a blank stream."""
+    import cv2
+    name = f"camera {idx}"
+    for attempt in range(attempts):
+        cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(idx)
+        if not cap.isOpened():
+            cap.release()
+            raise InspectionUnavailable(f"cannot open {name}")
+        if width and height:                         # DirectShow opens at 640x480 unless asked: same picture as the
+            cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))   # browser camera
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, int(width))
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, int(height))
+        end, got = time.monotonic() + settle_s, False  # the first frames may be dark while the exposure settles
+        while time.monotonic() < end:
+            ok, frame = cap.read()
+            if ok and frame is not None:
+                got = True
+                if float(frame.mean()) > BLACK_MEAN:
+                    return cap, name, frame, 0
+        cap.release()
+        if not got:
+            raise InspectionUnavailable(f"{name} delivers no frames")
+        time.sleep(1.0)                               # held by another program: give it time to release the camera
+    raise InspectionUnavailable(f"{name} delivers only black frames - it is in use by another program (another "
+                                "browser tab, Teams, the Camera app) or its privacy shutter is closed")
 
 
 class FrameRecorder:

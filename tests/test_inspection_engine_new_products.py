@@ -137,6 +137,7 @@ def test_frozen_product_settings_unchanged():
     now = json.loads(json.dumps(engine_config(load_config(), variant="3_6kw/standard")))
     for k in ("variants", "variant_settings", "default_engine", "new_product_settings"):
         now.pop(k)
+    now.pop("profiles", None)          # model + classifier choices (inspection page dropdown), not detection settings
     assert now == json.loads(FROZEN_FILE.read_text(encoding="utf-8"))
 
 

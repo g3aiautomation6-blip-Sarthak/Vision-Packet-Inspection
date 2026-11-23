@@ -76,9 +76,17 @@ def _catalog(source, dest, products):
     _write(out / "requirement_sets.json", sets)
 
 
-def _models(source, dest, products):
+def _profiles(config, products):
+    """inspection_engine.profiles of the bundled variants: every model / classifier the inspection-page dropdown offers."""
+    engine = (yaml.safe_load(Path(config).read_text(encoding="utf-8")) or {}).get("inspection_engine") or {}
+    return [x for pid, variants in products.items() for vid in variants
+            for x in ((engine.get("profiles") or {}).get(f"{pid}/{vid}") or [])]
+
+
+def _models(source, dest, products, config=None):
     src, out = source / "models", dest / "models"
-    models = sorted({m for variants in products.values() for m in variants.values()})
+    models = sorted({m for variants in products.values() for m in variants.values()}
+                    | {x["model_id"] for x in (_profiles(config, products) if config else [])})
     for m in models:
         shutil.copytree(src / m, out / m)
     if (src / "architectures.json").exists():
@@ -109,7 +117,21 @@ def _checkpoints(source, dest, products, config):
                     (dest / f).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(source / f, dest / f)
             out.append(rel.as_posix())
-    return out
+    for x in _profiles(config, products):                 # the dropdown's other classifiers (file or ONNX folder)
+        rel = Path(x.get("classifier") or "")
+        if not x.get("classifier") or rel.as_posix() in out:
+            continue
+        if (source / rel).is_dir():
+            if not (dest / rel).exists():
+                shutil.copytree(source / rel, dest / rel)
+            out.append((rel / "model.onnx").as_posix())
+        elif (source / rel).is_file():
+            (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source / rel, dest / rel)
+            out.append(rel.as_posix())
+        else:
+            raise SystemExit(f"profile {x['id']}: its classifier {source / rel} does not exist")
+    return list(dict.fromkeys(out))
 
 
 def build(source, dest, config):
@@ -121,8 +143,11 @@ def build(source, dest, config):
         raise SystemExit(f"no product in {source} has a deployed model")
     dest.mkdir(parents=True)
     _catalog(source, dest, products)
-    models = _models(source, dest, products)
+    models = _models(source, dest, products, config)
     classifiers = _checkpoints(source, dest, products, config)
+    ap = source / "inspection_engine" / "active_profiles.json"   # the dropdown choice made on this PC
+    if ap.exists():
+        shutil.copy2(ap, dest / "inspection_engine" / "active_profiles.json")
     if (source / "settings.json").exists():
         shutil.copy2(source / "settings.json", dest / "settings.json")
     files = [f"models/{m}/weights.pt" for m in models] + classifiers

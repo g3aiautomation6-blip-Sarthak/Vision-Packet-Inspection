@@ -23,7 +23,8 @@ from __future__ import annotations
 
 from . import contracts as C
 from .size_check import calibrated_frame, measure_long_side
-from .physical import COUNTED, DUPLICATE, UNCERTAIN, UNEXPECTED, PhysicalRegistry, signature
+from .physical import COUNTED, DUPLICATE, PIECE, UNCERTAIN, UNEXPECTED, PhysicalRegistry, signature
+from .physical import inside as box_inside
 from .tracking import center, diag, iou
 
 
@@ -97,6 +98,7 @@ class TransferEventProcessor:
         out = []
         reg = self.registry
         reg.begin_frame()
+        placed_now = {}                                    # pid -> box where it LIES STILL in this frame
         for tr in created:
             tr.meta["transfer"] = {"state": C.DETECTED, "region_since": None, "transferred": False, "unknown": False,
                                    "pid": None}
@@ -130,6 +132,11 @@ class TransferEventProcessor:
             counts_here = placed or (self.seen and inside)
             sig_fn = (lambda b=det.box: signature(crop_for(b))) if crop_for else None
             spot = reg.find_spot(det.box, t, sig_fn) if inside else None
+            covered = [e for e in reg.entries if e.box is not None and e.total > 0 and box_inside(e.box, det.box) >= 0.6]
+            if len(covered) >= 2:
+                # one box around TWO OR MORE registered packets (YOLO boxed the P1 and P2 bags lying side by side as
+                # one 'P1' - 2026-11-19 f063a253): evidence for none of them - no vote, no link, no outline change
+                continue
             prev = st["state"]
             if not inside:
                 st["state"], st["region_since"] = C.IN_HAND, None
@@ -152,8 +159,23 @@ class TransferEventProcessor:
             linked = reg.get(st["pid"]) if st.get("pid") else None
             if spot is None and linked is not None and counts_here:
                 spot = linked                              # the same track settled elsewhere: the packet was moved
+            if (spot is not None and placed and spot.pid in placed_now and spot.primary in reg.lookalike
+                    and det.class_name in reg.lookalike and reg.far_apart(placed_now[spot.pid], det.box)):
+                # only between look-alike connector bags (P2 / P3 - 21a75c7a); never for other packets lying close
+                # together (406769c0: a P1 bag next to the P4 bag)
+                # that packet is visible somewhere else in this very frame: this box is ANOTHER packet
+                if st.get("pid") == spot.pid:
+                    st["pid"], st["transferred"] = None, False
+                    # its earlier votes belong to THAT packet (a track that jumped from one bag to another,
+                    # 3b0f8ab4): this box starts from fresh evidence of its own
+                    ev = self.identity.evidence(tr)
+                    ev["votes"], ev["confirmed"] = [], None
+                    st.pop("identity_emitted", None)
+                spot, linked = None, None
             if spot is not None:
                 self._link(tr, spot, det, vote, t, sig_fn, out)
+                if placed:
+                    placed_now.setdefault(spot.pid, det.box)
                 if placed:
                     self._measure(spot, det, t, frame_wh, crop_for)
             elif linked is not None:
@@ -162,9 +184,15 @@ class TransferEventProcessor:
                 votes = [v for v in self.identity.evidence(tr)["votes"] if v["accepted"] and v["identity"]]
                 if len(votes) >= self.min_votes:
                     self._register(tr, t, sig_fn=sig_fn)
+                    if placed and st.get("pid"):
+                        placed_now.setdefault(st["pid"], det.box)
                 elif not st["unknown"]:
                     st.setdefault("stable_since", t)
                     if t - st["stable_since"] >= self.unresolved_s and self._may_be_packet(tr):
+                        pc = self._piece_candidate(tr)
+                        if pc:
+                            self._register_piece(tr, t, pc, sig_fn)
+                            continue
                         st["unknown"], st["state"] = True, C.UNKNOWN
                         out.append(("packet.unknown", {"track_id": tr.track_id, "candidate": ident,
                                                        "reason": f"stable above the inverter, identity {status}",
@@ -176,6 +204,10 @@ class TransferEventProcessor:
             if st.get("transferred") or st.get("unknown"):
                 continue                                  # counted / already reported unresolved
             if st.get("state") == C.STABLE_ABOVE_INVERTER and self._may_be_packet(tr):
+                pc = self._piece_candidate(tr)
+                if pc:
+                    self._register_piece(tr, t, pc)
+                    continue
                 st["unknown"], st["state"] = True, C.UNKNOWN
                 out.append(("packet.unknown", {"track_id": tr.track_id, "candidate": self.identity.state(tr)[1],
                                                "reason": "placed, then hidden before its identity was confirmed",
@@ -189,6 +221,7 @@ class TransferEventProcessor:
                 out.append(("packet.rejected", {"track_id": tr.track_id, "last_state": st.get("state"),
                                                 "candidate": self.identity.state(tr)[1],
                                                 "reason": "left the view without placement confirmation"}))
+        reg.update_vacancy([d.box for _, d in matched], t, crop_for)
         self._publish(t, out)
         return out
 
@@ -229,12 +262,63 @@ class TransferEventProcessor:
                 for pid, a in self.registry.last.items()
                 if a["status"] == COUNTED and a["identity"] in self.size_checks}
 
+    def _piece_candidate(self, tr):
+        """A still box whose identity never got enough confident votes: one more low-confidence piece / bag of a
+        multi-piece packet? Only when (1) the detector's own label on it is mostly that class (any confidence it
+        reports), (2) the look-alike classifier confirms it is NOT a look-alike, (3) it has no accepted vote for a
+        required packet that is still missing. -> class or None. Never without the classifier (no second opinion)."""
+        from collections import Counter
+        reg = self.registry
+        if not (reg.multi_piece or reg.other_class) or not reg.has_spec:
+            return None
+        labels = Counter(h[2] for h in tr.history)
+        total = sum(labels.values())
+        if total < reg.guard_min_calls:
+            return None
+        c, n = labels.most_common(1)[0]
+        probe = type("Probe", (), {})()                   # the classifier's answers on this track, judged like an entry
+        probe.spec = Counter()
+        for v in self.identity.evidence(tr)["votes"]:
+            s = v.get("specialist")
+            if s and s.get("status") and s["status"] != "ABSTAIN":
+                probe.spec[s.get("identity") or s["status"]] += 1
+        ignore = set()
+        if (c in reg.multi_piece or c == reg.other_class) and n / total >= reg.guard_other_share:
+            if not reg._piece_confirmed(probe):
+                return None
+        elif (reg.other_class and sum(labels[x] for x in reg.lookalike) / total >= reg.guard_other_share
+              and reg._strong_piece(probe)):
+            # read as P2 / P3, FIRMLY "not a look-alike" by the classifier: the configured other class (P1)
+            c, ignore = reg.other_class, reg.lookalike
+        else:
+            return None
+        counted = Counter(a["identity"] for a in reg.last.values() if a["status"] == COUNTED)
+        for v in self.identity.evidence(tr)["votes"]:
+            x = v.get("identity")
+            if (v["accepted"] and x and x != c and x not in ignore and x in reg.required
+                    and counted[x] < reg.required[x]):
+                return None                               # it may be that missing packet: stays unresolved
+        return c
+
+    def _register_piece(self, tr, t, c, sig_fn=None):
+        """A piece candidate becomes a registry entry that can only JOIN a counted packet (physical.py)."""
+        st = tr.meta["transfer"]
+        e = self.registry.create(tr.box, t, tr.track_id, sig_fn() if sig_fn else None)
+        e.piece_class = c
+        for v in self.identity.evidence(tr)["votes"]:
+            if v["accepted"] and v["identity"]:
+                e.add(v["identity"], v["conf"])
+            e.add_specialist(v.get("specialist"))
+        st["pid"], st["transferred"], st["state"] = e.pid, True, C.TRANSFER_CONFIRMED
+        st.pop("stable_since", None)
+
     def _may_be_packet(self, tr):
         return sum(h[3] >= self.unknown_min_conf for h in tr.history) >= self.unknown_min_frames
 
     def _link(self, tr, e, det, vote, t, sig_fn, out):
         st = tr.meta["transfer"]
         self.registry.touch(e, det.box, t, tr.track_id, sig_fn)
+        e.add_specialist(vote.get("specialist"))
         if vote["accepted"] and vote["identity"]:
             e.add(vote["identity"], det.conf)
         st["pid"], st["transferred"] = e.pid, True
@@ -256,6 +340,8 @@ class TransferEventProcessor:
             self.registry.touch(e, tr.box, t, tr.track_id, sig_fn)
         for v in votes:
             e.add(v["identity"], v["conf"], 1.0 if v["context"] == "above_inverter" else 0.5)
+        for v in self.identity.evidence(tr)["votes"]:      # the classifier's answers on this track so far
+            e.add_specialist(v.get("specialist"))
         check = self.size_checks.get(e.primary)
         if check:                                          # counted and judged at the same moment
             still_s = check.get("still_s", self.stable_s)
@@ -279,7 +365,8 @@ class TransferEventProcessor:
                 self._uncertain.add(pid)
                 self._reported_track[pid] = e.tracks[-1] if e.tracks else None
                 out.append(("packet.unknown", {"track_id": e.tracks[-1] if e.tracks else None, "candidate": a["identity"],
-                                               "physical_id": pid, "reason": "evidence split between required packets",
+                                               "physical_id": pid,
+                                               "reason": a.get("reason") or "evidence split between required packets",
                                                "identity": e.evidence()}))
             elif a["status"] != UNCERTAIN and pid in self._uncertain:
                 self._uncertain.discard(pid)
@@ -302,6 +389,8 @@ class TransferEventProcessor:
                 elif said != a["identity"]:
                     out.append(("packet.identity_corrected", {**data, "from": said}))
                 self._announced[pid] = a["identity"]
+            if a["status"] == PIECE and (old is None or old["status"] != PIECE):
+                out.append(("packet.piece_joined", {**data, "piece_of": a["piece_of"]}))
             if a["status"] == DUPLICATE and (old is None or old["status"] != DUPLICATE):
                 out.append(("packet.duplicate_detected", {"identity": a["identity"], "track_id": data["track_id"], "physical_id": pid}))
             if a["status"] == UNEXPECTED and (old is None or old["status"] != UNEXPECTED):

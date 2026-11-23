@@ -140,6 +140,57 @@ def inspection_resolve():
                              safe_id(request.args.get("variant_id", ""))))
 
 
+def _profiles_view(p, pid, vid):
+    from ..inspection_engine import profiles
+    variant = f"{pid}/{vid}"
+    dep, _ = p.inspection.deployed_for(pid, vid)
+    act = profiles.active(p.cfg, p.ws.root, variant, dep and dep["id"])
+    out = []
+    for x in profiles.list_profiles(p.cfg, variant):
+        try:
+            m = p.models.get_model(x["model_id"])
+            model = {"id": m["id"], "name": m["name"], "version": m["version"], "status": m["status"]}
+        except Exception:
+            model = {"id": x["model_id"], "missing": True}
+        out.append({"id": x["id"], "label": x.get("label") or x["id"], "model": model,
+                    "classifier": x.get("classifier"), "note": x.get("note", "")})
+    return {"profiles": out, "active": act and act["id"], "deployed_model_id": dep and dep["id"]}
+
+
+@bp.get("/inspection/profiles")
+def inspection_profiles():
+    """Detector + classifier pairs this variant may run (inspection page dropdown) and the active one."""
+    return ok(_profiles_view(P(), safe_id(request.args.get("product_id", "")),
+                             safe_id(request.args.get("variant_id", ""))))
+
+
+@bp.post("/inspection/profiles/select")
+def inspection_profile_select():
+    """Choose a profile: deploys its model to the variant (validated + audited) and its classifier; closes an open
+    live session so the next start loads the new pair. Refused while the camera / a cycle is running."""
+    from ..inspection_engine import profiles
+    from ..storage import current_user, now_iso
+    d = body()
+    pid, vid = safe_id(req(d, "product_id")), safe_id(req(d, "variant_id"))
+    p = P()
+    prof = next((x for x in profiles.list_profiles(p.cfg, f"{pid}/{vid}") if x["id"] == d.get("profile_id")), None)
+    if prof is None:
+        raise ApiError("unknown profile for this product")
+    s = L().session
+    if s is not None and getattr(s, "source_running", False):
+        raise ApiError("stop the camera before switching the model", status=409, code="conflict")
+    reason = f"inspection page: profile '{prof.get('label') or prof['id']}'"
+    dep, _ = p.inspection.deployed_for(pid, vid)
+    if not dep or dep["id"] != prof["model_id"]:
+        p.inspection.deploy(prof["model_id"], pid, vid, reason)
+    profiles.set_active(p.ws.root, f"{pid}/{vid}", prof, current_user(), now_iso(), reason)
+    p.ws.audit("inspection.profile", prof["id"], product=f"{pid}/{vid}", model=prof["model_id"],
+               classifier=prof.get("classifier"))
+    if s is not None:
+        L().close()
+    return ok(_profiles_view(p, pid, vid))
+
+
 @bp.get("/inspection/variants")
 def inspection_variants():
     """Every product variant with its inspection readiness (operator product list)."""
@@ -507,6 +558,37 @@ def rtc_close():
 @bp.get("/rtc/state")
 def rtc_state():
     return ok(L().rtc.state())
+
+
+@bp.get("/live/transport")
+def live_transport():
+    return ok(L().transport())
+
+
+@bp.post("/live/browser-camera/start")
+def live_browser_camera_start():
+    from .live import CameraBusy
+    try:
+        return ok(L().browser_camera_start())
+    except CameraBusy as e:
+        raise ApiError(str(e), status=409, code="camera_busy")
+    except RuntimeError as e:
+        raise ApiError(str(e), status=409, code="conflict")
+
+
+@bp.post("/live/frame")
+def live_frame():
+    """Body: one JPEG of the browser camera (local mode). 204 - the verdict comes from /api/live/state as always."""
+    data = request.get_data(cache=False)
+    if not data or len(data) > 20 * 2 ** 20:
+        raise ApiError("expected one JPEG camera frame")
+    try:
+        L().browser_frame(data)
+    except RuntimeError as e:
+        raise ApiError(str(e), status=409, code="conflict")
+    except ValueError as e:
+        raise ApiError(str(e))
+    return Response(status=204)
 
 
 @bp.get("/live/stream")
