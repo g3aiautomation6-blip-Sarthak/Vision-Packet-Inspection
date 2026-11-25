@@ -330,6 +330,13 @@ def backup_restore(name):
     return task_response(T().start("restore", f"Restore {name}", restore_backup, f, target))
 
 
+@bp.get("/identity")
+def identity():
+    """Which platform answers on this port (run_web.py: is it THIS installation, or another program?)."""
+    from pathlib import Path
+    return ok({"app": "vision_platform", "code": str(Path(__file__).resolve().parent.parent.parent)})
+
+
 @bp.get("/health")
 def health():
     p = P()

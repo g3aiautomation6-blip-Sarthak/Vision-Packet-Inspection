@@ -6,12 +6,12 @@ import {
 import { useContext } from "./app.js";
 import { localDay } from "./engine_v2.js";
 
-const TABS = [{ id: "reports", label: "Reports" }, { id: "records", label: "Inspection history" }, { id: "training", label: "Training logs" },
+const TABS = [{ id: "reports", label: "Reports" }, { id: "records", label: "Inspection history" }, { id: "datalog", label: "Data log" }, { id: "training", label: "Training logs" },
   { id: "audit", label: "Audit trail" }, { id: "applog", label: "Application log" }, { id: "health", label: "Health" }, { id: "backup", label: "Backups" }];
 
 // the header product / variant selector filters history, training logs and the audit trail ("All products" = no filter)
 let CTX = { product_id: "", variant_id: "" }, PRODS = [], TAB = null, BODY = null, SEQ = 0;
-const render = () => { SEQ++; ({ reports, records, training, audit, applog, health, backup })[TAB](BODY); };
+const render = () => { SEQ++; ({ reports, records, datalog, training, audit, applog, health, backup })[TAB](BODY); };
 const stale = (seq) => seq !== SEQ;                          // the product / tab changed while loading: drop the answer
 const prodName = (pid) => PRODS.find((p) => p.id === pid)?.name || pid;
 const varName = (pid, vid) => PRODS.find((p) => p.id === pid)?.variants.find((v) => v.id === vid)?.name || vid;
@@ -121,6 +121,59 @@ async function records(body) {
   $("#h-from").onchange = custom; $("#h-to").onchange = custom;
   $("#h-res").onchange = () => { HF.result = $("#h-res").value; load(); };
   if (HF.range === "custom") load(); else setRange(HF.range);
+}
+
+// ------------------------------------------------------------------ data log (visual evidence: PASS / FAIL with frame + boxes)
+const DF = { range: "today", from: "", to: "" };
+async function datalog(body) {
+  const seq = SEQ;
+  body.innerHTML = `<div class="card-b stack"><div class="row filters hist-filters">
+      <div class="hist-ranges" role="group" aria-label="Period">${Object.entries(RANGES).map(([id, [l]]) => `<button class="btn btn-sm" data-range="${id}">${l}</button>`).join("")}</div>
+      <label class="field"><span>From</span><input type="date" id="d-from" max="${today()}"></label>
+      <label class="field"><span>To</span><input type="date" id="d-to" max="${today()}"></label>
+      <span class="grow"></span><div class="row" id="d-exports"></div></div>
+    <div class="small muted">Every decided cycle with the frame of the decision and its packet boxes (green counted · red duplicate · orange wrong · dashed not confirmed / moved / in view). Click a card to open it.</div>
+    <div id="d-body">${loadingBox().__raw}</div></div>`;
+  const q = () => {
+    const p = new URLSearchParams();
+    if (DF.from) p.set("from", DF.from);
+    if (DF.to) p.set("to", DF.to);
+    if (CTX.product_id) { p.set("product_id", CTX.product_id); if (CTX.variant_id) p.set("variant_id", CTX.variant_id); }
+    return p;
+  };
+  const card = (x) => `<button class="dl-card" type="button" data-id="${esc(x.cycle_id)}" title="${esc(x.reason)}">
+      <img loading="lazy" alt="cycle ${esc(x.cycle_id)}" src="/api/engine/datalog/${encodeURIComponent(x.cycle_id)}.svg?thumb=1">
+      <div class="dl-b"><span class="dl-id">${esc(x.cycle_id)}</span>
+        <span class="dl-meta"><span>${esc(x.date)} ${esc(x.time)}</span>${x.duration_s != null ? `<span>· ${x.duration_s.toFixed(1)} s</span>` : ""}${x.evidence === "decision" ? "" : `<span class="dl-tag">${x.evidence === "recording" ? "frame from recording" : "no frame"}</span>`}</span>
+        <span class="dl-why">${esc(x.reason || "—")}</span></div></button>`;
+  const col = (kind, title, rows, total, p) => `<section class="dl-col ${kind}"><div class="dl-col-h"><h3>${title}</h3><span class="dl-n">${total}</span><span class="grow"></span>
+      ${total ? `<a class="btn btn-sm" href="/api/engine/datalog/export?${p}&result=${kind.toUpperCase()}" download>${icon("download").__raw} ZIP</a>` : ""}</div>
+      ${rows.length ? `<div class="dl-grid">${rows.map(card).join("")}</div>` : `<div class="card-b small muted">No ${title} cycle in this period.</div>`}
+      ${total > rows.length ? `<div class="card-b small muted">Newest ${rows.length} of ${total} shown · all are in the ZIP.</div>` : ""}</section>`;
+  const load = async () => {
+    body.querySelectorAll("[data-range]").forEach((b) => b.classList.toggle("btn-primary", b.dataset.range === DF.range));
+    $("#d-from").value = DF.from; $("#d-to").value = DF.to;
+    const p = q();
+    try {
+      const r = await api.get(`/api/engine/datalog?${p}`);
+      if (stale(seq)) return;
+      const n = r.total_pass + r.total_fail;
+      mount("#d-exports", n ? `<a class="btn btn-sm btn-primary" href="/api/engine/datalog/export?${p}" download>${icon("download").__raw} Export data log (ZIP)</a>`
+        : '<button class="btn btn-sm" disabled>Export data log (ZIP)</button>');
+      mount("#d-body", `<div class="small muted mb-s">${esc(scopeText())} · ${n} decided cycle${n === 1 ? "" : "s"} · ZIP = PASS/ and FAIL/ folders, one SVG per cycle ID + index.csv</div>
+        <div class="dl-cols">${col("fail", "FAIL", r.fail, r.total_fail, p)}${col("pass", "PASS", r.pass, r.total_pass, p)}</div>`);
+      body.querySelectorAll(".dl-card").forEach((b) => b.onclick = () => {
+        const id = b.dataset.id, src = `/api/engine/datalog/${encodeURIComponent(id)}.svg`;
+        modal({ title: `Cycle ${id}`, size: "xwide", body: raw(`<div class="dl-view"><img alt="cycle ${esc(id)}" src="${src}"></div>`),
+          footer: raw(`<a class="btn btn-primary" href="${src}?download=1" download>${icon("download").__raw} Download SVG</a><button class="btn" data-close>Close</button>`) });
+      });
+    } catch (e) { mount("#d-body", errorBox(e).__raw); mount("#d-exports", ""); }
+  };
+  const setRange = (id) => { DF.range = id; [DF.from, DF.to] = RANGES[id][1](); load(); };
+  body.querySelectorAll("[data-range]").forEach((b) => b.onclick = () => setRange(b.dataset.range));
+  const custom = () => { DF.range = "custom"; DF.from = $("#d-from").value; DF.to = $("#d-to").value; load(); };
+  $("#d-from").onchange = custom; $("#d-to").onchange = custom;
+  if (DF.range === "custom") load(); else setRange(DF.range);
 }
 
 // ------------------------------------------------------------------ training logs

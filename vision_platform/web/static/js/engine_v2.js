@@ -84,7 +84,7 @@ export function renderConsole(m) {
     const identifying = m.c.unknown?.length || 0;
     head = `<div class="verdict op-verdict INSPECTING" id="verdict" role="status">INSPECTING</div>
       <div class="op-progress" role="progressbar" aria-valuenow="${m.c.confirmed}" aria-valuemin="0" aria-valuemax="${m.c.required_total}"><i style="width:${pct}%"></i></div>
-      <div class="op-meta"><span><b>${m.c.confirmed} of ${m.c.required_total}</b> packets</span><span id="op-elapsed">${fmtS(m.c.elapsed_s)}</span>${m.c.corrections ? `<span>Auto-corrected ${m.c.corrections}×</span>` : ""}</div>
+      <div class="op-meta"><span><b>${m.c.confirmed} of ${m.c.required_total}</b> packets</span><span id="op-elapsed">${elapsedText(m.c)}</span>${m.c.corrections ? `<span>Auto-corrected ${m.c.corrections}×</span>` : ""}</div>
       <div class="small muted" id="reasons">${identifying ? `Still identifying ${identifying} packet(s)…` : "Place the packets in any order. Each is counted once."}</div>`;
   } else {
     const label = { connecting: "CONNECTING", arming: "STARTING" }[m.mode] || (m.canRun ? "READY" : "NOT READY");
@@ -105,10 +105,14 @@ export function renderConsole(m) {
     ${stepTxt ? `<div class="small muted">${stepTxt}</div>` : ""}<div id="op-msg"></div></div>`);
 }
 
+// "12 s / 30 s" with the operator's cycle time limit; red in the last 5 s
+const elapsedText = (c) => (c?.elapsed_s == null ? "" : c.time_limit_s ? `${fmtS(c.elapsed_s)} / ${fmtS(c.time_limit_s)}` : fmtS(c.elapsed_s));
 export function updateElapsed(live) {
   const el = $("#op-elapsed");
-  const s = engineOf(live)?.cycle?.elapsed_s;
-  if (el && s != null) el.textContent = fmtS(s);
+  const c = engineOf(live)?.cycle;
+  if (!el || c?.elapsed_s == null) return;
+  el.textContent = elapsedText(c);
+  el.style.color = c.time_limit_s && c.time_limit_s - c.elapsed_s <= 5 ? "var(--bad, #d33)" : "";
 }
 
 // ==================================================================== status strip + technical table

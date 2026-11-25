@@ -79,6 +79,7 @@ async function selectVariant(c, userChange) {
   armed = false; lastCycleShown = null;
   showVerdict(null);
   mount("#op-config", loadingBox("Checking the inspection configuration…").__raw);
+  mount("#op-cycletime", "");                     // per product: shown again with THIS product's own value
   try {
     RES = CAND ? await api.get(`/api/inspection/candidate-test?product_id=${encodeURIComponent(c.product_id)}&variant_id=${encodeURIComponent(c.variant_id)}&model_id=${encodeURIComponent(CAND.model_id)}${CAND.verifier ? `&verification_calibration=${encodeURIComponent(CAND.verifier)}` : ""}`)
       : await api.get(`/api/inspection/resolve?product_id=${encodeURIComponent(c.product_id)}&variant_id=${encodeURIComponent(c.variant_id)}`);
@@ -112,7 +113,49 @@ function renderConfig() {
     ${RES.candidate || RES.engine_v2 ? "" : raw(`<div class="small mt-s" id="op-model"><b>${esc(RES.product?.name || "")}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + esc(RES.variant.name) : ""}</b> · Model: ${esc(running)}</div>`)}
     ${RES.candidate ? raw(`<div class="small muted mt-s">Pipeline: ${esc(RES.verification || "YOLO only")}. Every cycle and the frame predictions are recorded as candidate-test output (separate from production records).</div>`) : ""}
     <div id="op-profile" class="mt-s"></div>`);
+  renderCycleTime();
   if (!RES.candidate) renderProfiles();
+}
+
+// operator cycle time limit (the operator decides; empty / 0 = no limit): all packets confirmed within it, else FAIL
+async function renderCycleTime() {
+  const c = CTX;
+  const ctMsg = (s) => (s ? `Every packet must be confirmed within ${s} s of Start — otherwise the cycle FAILs.` : "0 = no time limit for this product.");
+  mount("#op-cycletime", html`<label class="field"><span><b>Cycle time for ${RES?.product?.name || "this product"} (seconds, 0 = no limit)</b></span>
+      <span style="display:flex;gap:8px"><input type="number" id="op-ct-in" min="0" max="3600" step="1" value="0" style="max-width:140px">
+      <button class="btn btn-primary" id="op-ct-save" type="button">Set time</button></span></label>
+    <div class="small muted" id="op-ct-msg">Loading…</div>`);
+  // the button is blue only while the typed value differs from the saved one (faint = saved / nothing to save)
+  let saved = null;
+  const typed = () => { const s = $("#op-ct-in").value.trim(); return s === "" ? 0 : +s; };
+  const sync = () => { const b = $("#op-ct-save"); if (b) b.disabled = saved === null || typed() === saved; };
+  sync();
+  $("#op-ct-in").oninput = sync;
+  $("#op-ct-in").onkeydown = (e) => { if (e.key === "Enter" && !$("#op-ct-save").disabled) $("#op-ct-save").click(); };
+  $("#op-ct-save").onclick = async () => {
+    const v = typed();
+    $("#op-ct-save").disabled = true;
+    try {
+      const r = await api.post("/api/inspection/cycle-time", { product_id: c.product_id, variant_id: c.variant_id, seconds: v });
+      saved = r.seconds || 0;
+      $("#op-ct-in").value = saved;
+      sync();
+      mount("#op-ct-msg", r.seconds ? `Saved: ${r.seconds} s (from the next cycle). ${ctMsg(r.seconds)}` : "Saved: no time limit (from the next cycle).");
+    } catch (e) {
+      mount("#op-ct-msg", html`<span class="err">${e.status === 404 ? "Restart the platform to enable the cycle time." : e.message || e}</span>`);
+      sync();
+    }
+  };
+  try {
+    const ct = await api.get(`/api/inspection/cycle-time?product_id=${encodeURIComponent(c.product_id)}&variant_id=${encodeURIComponent(c.variant_id)}`);
+    if (c !== CTX || !$("#op-ct-in")) return;
+    saved = ct.seconds || 0;
+    $("#op-ct-in").value = saved;
+    sync();
+    mount("#op-ct-msg", ctMsg(ct.seconds));
+  } catch (e) {
+    if (c === CTX && $("#op-ct-msg")) mount("#op-ct-msg", html`<span class="err">Restart the platform to enable the cycle time.</span>`);
+  }
 }
 
 // detection profile dropdown (platform_config.yaml inspection_engine.profiles): detector + P1/P2/P3 classifier pair

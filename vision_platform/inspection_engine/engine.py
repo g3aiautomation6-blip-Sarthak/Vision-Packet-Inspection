@@ -38,7 +38,8 @@ class InspectionEngine:
         self.transfer = TransferEventProcessor(cfg, self.identity, self.router, recipe["required"])
         self.cycle = CycleManager(cfg, product_id, variant_id, recipe)
         self.auto_complete_s = auto_complete_s
-        self.trace = None                         # callable -> {"model", "source"} saved with each finished cycle
+        self.cycle_time_s = 0.0                   # operator's cycle time limit (0 = none); taken by each new cycle
+        self.trace = None                        # callable -> {"model", "source"} saved with each finished cycle
         self.running = False
         self.listeners = []                       # callables(event_dict) - e.g. the live session
         self.recent = []                          # last events for the UI
@@ -48,6 +49,8 @@ class InspectionEngine:
         self._lock = threading.RLock()
         self.frame_wh = (1920, 1080)
         self.last_dets = []
+        self.last_frame = None
+        self._best_view = None                    # data log: (score, frame, frame_wh, in-view boxes) of this cycle
         self._recover()
 
     def _compatible(self, track, det):
@@ -119,8 +122,11 @@ class InspectionEngine:
         self.transfer.reset()
         self._last_count_t = None
         self._pid_events = {}
+        self._best_view = None
         self.cycle.new_cycle(t)
-        self._emit("cycle.started", t, {"required": self.cycle.state["required"]})
+        self.cycle.state["time_limit_s"] = self.cycle_time_s or None
+        self._emit("cycle.started", t, {"required": self.cycle.state["required"],
+                                        "time_limit_s": self.cycle.state["time_limit_s"]})
         self._checkpoint()
 
     def finish(self, t=None, by="operator"):
@@ -130,11 +136,30 @@ class InspectionEngine:
                 raise ValueError("no cycle in progress")
             return self._close(t, by)
 
+    def check_time_limit(self, t=None):
+        """The operator's cycle time limit: when it runs out and a required packet is still missing, the cycle closes
+        (FAIL - cycle time exceeded). All counted at the deadline -> the normal auto-complete closes it (a short grace
+        for it; past that the cycle closes anyway, e.g. an identity that never resolves)."""
+        t = time.monotonic() if t is None else t
+        with self._lock:
+            s = self.cycle.state
+            if not (self.running and self.cycle.in_progress) or s.get("recovered") or not s.get("time_limit_s"):
+                return False
+            over = t - s["started_t"] - s["time_limit_s"]
+            if over < 0 or (self.cycle.all_required_counted() and over < self._close_after() + 2.0):
+                return False
+            self._close(t, f"time limit {s['time_limit_s']:g} s")
+            return True
+
     def _close(self, t, by):
+        s = self.cycle.state
+        s["last_count_s"] = (None if self._last_count_t is None or s.get("recovered")
+                             else round(self._last_count_t - s["started_t"], 2))
         self.cycle.state["sizes"] = self._sizes()
         if self.trace:
             self.cycle.state.update(self.trace())
         v = self.cycle.close(t, by)
+        self._snapshot_evidence()
         self.cycle.state["events"] = self.store.events(cycle_id=self.cycle.state["cycle_id"])
         self.store.save_cycle(self.cycle.state)
         self.store.clear_checkpoint(self.product_id, self.variant_id)
@@ -142,6 +167,44 @@ class InspectionEngine:
         self._emit({C.PASS: "cycle.pass", C.TRIAL_PASS: "cycle.trial_pass"}.get(v["result"], "cycle.fail"), t,
                    {"reason": v["reason"]})
         return self.snapshot()
+
+    def _keep_best_view(self):
+        """Data log: the ONE frame of the cycle that shows it best - the most placed packets visible at once, nothing
+        being carried (a still scene); the latest such frame wins a tie. Not the frame of the closing moment (by then
+        a hand may be over the box, or the box already taken away)."""
+        if self.last_frame is None:
+            return
+        reg = self.transfer.registry
+        placed = sum(1 for e in reg.entries if e.seen_now and e.box is not None and e.pid in reg.last)
+        if not placed:
+            return
+        moving = sum(1 for tr in self.tracking.active()
+                     if (tr.meta.get("transfer") or {}).get("state") in (C.IN_HAND, C.MOVING_TO_INVERTER, C.ABOVE_INVERTER))
+        score = (placed, -moving)
+        if self._best_view is None or score >= self._best_view[0]:
+            from .datalog import evidence
+            seen = [b for b in evidence(reg, self.tracking) if b["status"] == "seen"]
+            self._best_view = (score, self.last_frame, list(self.frame_wh), seen)
+
+    def _snapshot_evidence(self):
+        """Data log: the cycle's best still view (see _keep_best_view) + every packet box with its FINAL status."""
+        from . import datalog
+        s = self.cycle.state
+        try:
+            if self._best_view is not None:
+                _, frame, wh, seen = self._best_view
+            else:
+                frame, seen = self.last_frame, None
+                wh = [frame.shape[1], frame.shape[0]] if frame is not None else list(self.frame_wh)
+            boxes = datalog.evidence(self.transfer.registry, self.tracking)
+            if seen is not None:                          # tracks in view belong to the frame shown
+                boxes = [b for b in boxes if b["status"] != "seen"] + seen
+            day = (s.get("completed_at") or s["started_at"])[:10]
+            s["snapshot"] = {"image": datalog.save_frame(self.store.root, day, s["cycle_id"], frame),
+                             "frame_wh": wh, "boxes": boxes, "at": s.get("completed_at"),
+                             "view": "best still view" if self._best_view is not None else "decision frame"}
+        except Exception as e:  # noqa: BLE001 - evidence only, never blocks the result
+            s["snapshot"] = {"error": repr(e)[:200]}
 
     def confirm_box_cleared(self, t=None, view_available=True):
         """view_available=False: no frames arrive (test video ended / camera stopped) - the camera cannot observe the
@@ -189,6 +252,7 @@ class InspectionEngine:
     # ================================================================ per frame
     def process_frame(self, frame_bgr, t=None):
         t = time.monotonic() if t is None else t
+        self.last_frame = frame_bgr                       # the data log keeps the frame of the decision
         dets = self._with_color_parts(frame_bgr, self.detector.detect(frame_bgr))
         h, w = frame_bgr.shape[:2]
 
@@ -271,12 +335,15 @@ class InspectionEngine:
             if changed:
                 self._emit("cycle.updated", t, {"counts": dict(self.cycle.state["counts"])})
                 self._checkpoint()
+            self._keep_best_view()
             if (self.auto_complete_s is not None and self._last_count_t is not None and self.cycle.all_required_counted()
                     and not any(not u["resolved"] for u in self.cycle.state["unknown_events"])
                     and not self.transfer.registry.has_pending(self.transfer.registry.last)
                     and not self.transfer.size_pending(t)
                     and t - self._last_count_t >= self._close_after()):
                 self._close(t, "auto (all required packets confirmed)")
+            else:
+                self.check_time_limit(t)
             return evs
 
     def _close_after(self):
@@ -347,6 +414,7 @@ class InspectionEngine:
                     "unknown": [u for u in s["unknown_events"] if not u["resolved"]],
                     "rejected": len(s["rejected"]), "recovered": s.get("recovered", False),
                     "corrections": len(s.get("corrections", [])),
+                    "time_limit_s": s.get("time_limit_s"),
                     "sizes": s.get("sizes") if s.get("closed") else self._sizes()},
                 "indicators": self.indicators(),
                 "box_state": self.cycle.box_state,

@@ -83,6 +83,8 @@ class LiveSessionV2:
             service.ws.root / (self.ecfg["storage"]["dir"] + ("_candidate" if self.candidate else "")),
             detector=detector, classifier=spec,
             auto_complete_s=rules.get("auto_finish_s") or self.ecfg.get("auto_complete_s", 3.0))
+        from . import cycle_time
+        self.engine.cycle_time_s = 0.0 if self.candidate else cycle_time.get(service.ws.root, f"{pid}/{vid}")
         self.engine.trace = lambda: {"model": f"v{st['model'].get('version')}", "source": self.source_name}
         self.mode = f"inspection engine v2 + {st['model'].get('name')}"
         self.session_id = uuid.uuid4().hex[:10]
@@ -281,6 +283,7 @@ class LiveSessionV2:
 
     # ---------------------------------------------------------------- state (LiveHub.state reads these keys)
     def snapshot(self):
+        self.engine.check_time_limit()                    # also closes on time when no frames arrive
         e = self.engine.snapshot()
         now = time.monotonic()
         recent = [x for x in self._ai_times if now - x <= 3.0]     # what the AI does NOW, not since the session opened

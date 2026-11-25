@@ -24,6 +24,20 @@ def already_running(port, host="127.0.0.1"):
         return s.connect_ex((host, int(port))) == 0
 
 
+def same_platform(port):
+    """The server on the port is THIS installation (same code folder) - not another program / an older packaged app."""
+    import json
+    import os
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/identity", timeout=2) as r:
+            code = json.loads(r.read().decode("utf-8"))["data"]["code"]
+    except Exception:  # noqa: BLE001 - no identity endpoint = another program
+        return False
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.normcase(os.path.abspath(code)) == os.path.normcase(here)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=7880)
@@ -31,10 +45,16 @@ def main(argv=None):
     a = ap.parse_args(argv)
     url = f"http://127.0.0.1:{a.port}/"
     if already_running(a.port):                         # one platform per port: a second server would take over the
-        print(f"Vision Platform is already running: {url}", flush=True)   # port on Windows and fight the first one
-        if not a.no_browser:
-            webbrowser.open(url)
-        return 0
+        if same_platform(a.port):                       # port on Windows and fight the first one
+            print(f"Vision Platform is already running: {url}", flush=True)
+            if not a.no_browser:
+                webbrowser.open(url)
+            return 0
+        busy = a.port                                   # another program (e.g. an older packaged app) holds the port
+        while already_running(a.port):
+            a.port += 1
+        url = f"http://127.0.0.1:{a.port}/"
+        print(f"Port {busy} is used by ANOTHER program (not this platform) - starting on {url} instead.", flush=True)
     from vision_platform.web import create_app, shutdown, start_run_driver
     app = create_app()
     start_run_driver(app)                                  # runs advance without an open browser

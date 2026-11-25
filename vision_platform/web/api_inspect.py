@@ -191,6 +191,35 @@ def inspection_profile_select():
     return ok(_profiles_view(p, pid, vid))
 
 
+@bp.get("/inspection/cycle-time")
+def inspection_cycle_time():
+    """The operator's cycle time limit for this variant (0 = none)."""
+    from ..inspection_engine import cycle_time
+    variant = f"{safe_id(request.args.get('product_id', ''))}/{safe_id(request.args.get('variant_id', ''))}"
+    return ok({"seconds": cycle_time.get(P().ws.root, variant), "max": cycle_time.MAX_S})
+
+
+@bp.post("/inspection/cycle-time")
+def inspection_cycle_time_set():
+    """Set the cycle time limit (seconds, 0 = none): all required packets must be confirmed within it, else FAIL.
+    Applies from the next cycle (also in an open live session)."""
+    from ..inspection_engine import cycle_time
+    from ..storage import current_user, now_iso
+    d = body()
+    pid, vid = safe_id(req(d, "product_id")), safe_id(req(d, "variant_id"))
+    p = P()
+    try:
+        s = cycle_time.set(p.ws.root, f"{pid}/{vid}", d.get("seconds"), current_user(), now_iso())
+    except ValueError as e:
+        raise ApiError(str(e))
+    p.ws.audit("inspection.cycle_time", f"{pid}/{vid}", seconds=s)
+    sess = L().session
+    if sess is not None and hasattr(sess, "engine") and not getattr(sess, "candidate", False) and \
+            (sess.st["product"]["id"], sess.st["variant"]["id"]) == (pid, vid):
+        sess.engine.cycle_time_s = s
+    return ok({"seconds": s, "max": cycle_time.MAX_S})
+
+
 @bp.get("/inspection/variants")
 def inspection_variants():
     """Every product variant with its inspection readiness (operator product list)."""

@@ -50,6 +50,11 @@ class ValidationEngine:
                                f"exceeds the limit {r['max']:.3f}")
             elif r.get("ok") is None:                     # never a PASS on a part whose check could not be done
                 reasons.append(f"{r.get('label') or prefix_of(c)} ({prefix_of(c)}) length could not be measured")
+        lim, last = cycle.get("time_limit_s"), cycle.get("last_count_s")
+        if lim and str(cycle.get("closed_by") or "").startswith("time limit") and missing:
+            reasons.insert(0, f"cycle time exceeded: not all packets within {lim:g} s")
+        elif lim and last is not None and last > lim:
+            reasons.insert(0, f"cycle time exceeded: last packet at {last:.1f} s (limit {lim:g} s)")
         if cycle.get("recovered"):
             reasons.append("cycle recovered after a restart - packets placed while the engine was down are unknown")
         if str(cycle.get("closed_by") or "").startswith("reset"):
