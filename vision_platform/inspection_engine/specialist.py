@@ -31,7 +31,7 @@ class LookalikeSpecialist:
         if threads:
             torch.set_num_threads(int(threads))
         self.path = Path(checkpoint)
-        ck = torch.load(str(self.path), map_location="cpu", weights_only=False)
+        ck = torch.load(str(self.path), map_location="cpu", weights_only=True)   # tensors, class names and sizes only
         self.classes = list(ck["classes"])
         m = tvm.mobilenet_v3_small(weights=None)
         m.classifier[3] = nn.Linear(m.classifier[3].in_features, len(self.classes))
@@ -95,4 +95,74 @@ class LookalikeSpecialist:
         if top_p < self.tau or margin < self.margin:
             return {**res, "status": "UNKNOWN", "identity": None,
                     "reason": f"{label} p={top_p:.2f} margin={margin:.2f} below the calibrated {self.tau:.2f}/{self.margin:.2f}"}
+        return {**res, "status": label, "identity": self.map[label], "reason": f"{label} p={top_p:.2f} margin={margin:.2f}"}
+
+
+class OnnxLookalikeSpecialist(LookalikeSpecialist):
+    """A Kaggle-trained ONNX crop classifier (folder with model.onnx + config.json, all recipe classes) used as the
+    look-alike specialist: only the look-alike classes (`lookalike`, e.g. P1/P2/P3) keep their own answer; every other
+    class's probability is summed into OTHER_UNKNOWN ("not a look-alike"). Same classify() contract and quality gates
+    as the .pt specialist; tau / margin are stricter than the export's validation thresholds (auto-correction)."""
+    OTHER = "OTHER_UNKNOWN"
+
+    def __init__(self, folder, lookalike, device=None, threads=2, tau=0.9, margin=0.15, min_side=32, blur_min=129.8):
+        import json
+        import onnxruntime as ort
+        self.path = Path(folder)
+        cfg = json.loads((self.path / "config.json").read_text(encoding="utf-8"))
+        so = ort.SessionOptions()
+        if threads:
+            so.intra_op_num_threads = int(threads)
+        self.sess = ort.InferenceSession(str(self.path / "model.onnx"), so, providers=["CPUExecutionProvider"])
+        self.inp = self.sess.get_inputs()[0].name
+        self.full = list(cfg["classes"])
+        keep = [c for c in self.full if c in set(lookalike)]
+        if not keep:
+            raise ValueError(f"{self.path}: none of the look-alike classes {sorted(lookalike)} in {self.full}")
+        self.map = {c.split("_")[0]: c for c in keep}            # short label -> recipe class name
+        self.classes = list(self.map) + [self.OTHER]
+        self.other = self.OTHER
+        self.size, self.pad, self.pre = int(cfg["imgsz"]), float(cfg.get("pad", 0.15)), cfg["preprocessing"]
+        self.tau, self.margin, self.calibrated = float(tau), float(margin), False
+        self.min_side, self.blur_min = int(min_side), float(blur_min)
+        self.device = "cpu"
+        self.health = {"ready": True, "checkpoint": str(self.path), "device": "cpu (onnxruntime)", "threads": threads,
+                       "classes": self.classes, "source_classes": self.full, "accept_tau": self.tau,
+                       "accept_margin": self.margin, "calibrated": False, "format": "onnx"}
+        self._lock = threading.Lock()
+
+    def classify(self, crop, yolo_class=None):
+        from ..adapters.onnx_classifier import to_tensor
+        t0 = time.perf_counter()
+        if crop is None or crop.size == 0 or min(crop.shape[:2]) < self.min_side:
+            return {"status": "ABSTAIN", "identity": None, "reason": f"crop smaller than {self.min_side}px",
+                    "quality": {"size_ok": False}}
+        lb = cv2.resize(crop, (256, int(256 * crop.shape[0] / crop.shape[1])) if crop.shape[1] >= crop.shape[0]
+                        else (int(256 * crop.shape[1] / crop.shape[0]), 256), interpolation=cv2.INTER_AREA)
+        blur = _blur(lb)
+        q = {"size_ok": True, "blur_score": round(blur, 1), "blur_ok": blur >= self.blur_min}
+        if not q["blur_ok"]:
+            return {"status": "ABSTAIN", "identity": None, "quality": q,
+                    "reason": f"crop too blurred ({blur:.0f} < {self.blur_min:.0f})"}
+        x = np.ascontiguousarray(to_tensor(crop, self.size, self.pre)[None], dtype=np.float32)
+        with self._lock:
+            lg = self.sess.run(None, {self.inp: x})[0][0].astype(np.float64)
+        e = np.exp(lg - lg.max())
+        full = e / e.sum()
+        pr = {s: float(full[self.full.index(c)]) for s, c in self.map.items()}
+        pr[self.OTHER] = float(1.0 - sum(pr.values()))
+        p = np.array([pr[c] for c in self.classes])
+        order = np.argsort(p)[::-1]
+        top, second = int(order[0]), int(order[1])
+        top_p, margin = float(p[top]), float(p[top] - p[second])
+        label = self.classes[top]
+        res = {"probs": {c: round(float(v), 4) for c, v in zip(self.classes, p)}, "top_prob": round(top_p, 4),
+               "margin": round(margin, 4), "quality": q, "latency_ms": round((time.perf_counter() - t0) * 1000, 1)}
+        if label == self.OTHER:
+            best = self.full[int(np.argmax(full))]
+            return {**res, "status": self.OTHER, "identity": None,
+                    "reason": f"not a look-alike packet ({best} {float(full.max()):.2f})"}
+        if top_p < self.tau or margin < self.margin:
+            return {**res, "status": "UNKNOWN", "identity": None,
+                    "reason": f"{label} p={top_p:.2f} margin={margin:.2f} below {self.tau:.2f}/{self.margin:.2f}"}
         return {**res, "status": label, "identity": self.map[label], "reason": f"{label} p={top_p:.2f} margin={margin:.2f}"}

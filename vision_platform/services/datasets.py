@@ -56,7 +56,7 @@ def _sha256(path):
 
 
 def _sha1(path):
-    h = hashlib.sha1()
+    h = hashlib.sha1(usedforsecurity=False)
     with open(path, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
@@ -302,17 +302,23 @@ class DatasetService:
             hit = cache[(pid, vid)] = (st, list(self.catalog.variant_classes(pid, vid)))
         return hit[1]
 
-    def allowed_classes(self, meta):
+    def allowed_classes(self, meta, memo=None):
         """Classes a box on this image may have: its owner variant's class configuration, narrowed to what every
-        variant it is shared with also knows. None = the image belongs to no variant (legacy workspace-wide data)."""
+        variant it is shared with also knows. None = the image belongs to no variant (legacy workspace-wide data).
+        memo: a dict shared by one pass over many images (each lookup checks the catalog files on disk)."""
         owner, shares = self.owner_of(meta), self.shares_of(meta)
         scopes = ([owner] if owner else []) + shares
         if not scopes:
             return None
+        key = tuple(tuple(s) for s in scopes)
+        if memo is not None and key in memo:
+            return memo[key]
         out = None
         for s in scopes:
             cs = set(self.variant_classes(*s)) if self.catalog.variant_exists(*s) else set()
             out = cs if out is None else out & cs
+        if memo is not None:
+            memo[key] = out
         return out
 
     def check_packet_tags(self, pid, vid, ptids):
@@ -421,6 +427,7 @@ class DatasetService:
     def stats(self, images=None):
         images = self.list_images() if images is None else images
         names = set(self.catalog.class_names())
+        allowed_memo = {}
         s = {"total": len(images), ANNOTATED: 0, NEGATIVE: 0, UNANNOTATED: 0, "invalid": 0, "boxes": 0,
              "per_class": {}, "per_split": {k: 0 for k in SPLITS}}
         for m in images:
@@ -429,7 +436,7 @@ class DatasetService:
             s["per_split"][m.get("split", "train")] = s["per_split"].get(m.get("split", "train"), 0) + 1
             a = self.get_annotation(m["id"])
             if a:
-                if self.annotation_issues(m, a, names):
+                if self.annotation_issues(m, a, names, allowed_memo):
                     s["invalid"] += 1
                 for b in a["boxes"]:
                     s["boxes"] += 1
@@ -443,7 +450,7 @@ class DatasetService:
         """Deterministic split by GROUP (video / photo burst / capture session) when known, else by image hash:
         frames of one recording can never end up on both sides of a train / test boundary."""
         sp = self.cfg["readiness"]["auto_split"]
-        key = hashlib.md5(str(group).encode("utf-8")).hexdigest() if group else sha1
+        key = hashlib.md5(str(group).encode("utf-8"), usedforsecurity=False).hexdigest() if group else sha1
         v = int(key[:8], 16) % 100
         if v < sp["train"]:
             return "train"
@@ -496,7 +503,7 @@ class DatasetService:
         image_id = f"img_{sha[:12]}"
         if image_id in (self._meta or {}):              # the same file already belongs to another product: a new,
             owner = f"{tags.get('product_id') or ''}/{tags.get('variant_id') or ''}"   # independent record
-            base = f"{image_id}_{hashlib.md5(owner.encode('utf-8')).hexdigest()[:6]}"
+            base = f"{image_id}_{hashlib.md5(owner.encode('utf-8'), usedforsecurity=False).hexdigest()[:6]}"
             image_id, k = base, 1
             while image_id in self._meta:
                 image_id, k = f"{base}_{k}", k + 1
@@ -608,12 +615,20 @@ class DatasetService:
                                + " - add their packet types first, or allow registering them")
         for n in unknown:
             self.catalog.add_class(n, "packet", f"registered by YOLO import from {folder.name}")
-        manifest = {}
+        manifest, manifest_errors = {}, []
+        from ..tabular import DATASET_MANIFEST_SCHEMA, check_header, validate_row
         for mf in folder.glob("*manifest*.csv"):
             with open(mf, encoding="utf-8-sig", newline="") as fh:
-                for row in csv.DictReader(fh):
-                    if row.get("image_path"):
-                        manifest[row["image_path"].replace("\\", "/")] = row
+                reader = csv.DictReader(fh)
+                bad_header = check_header(reader.fieldnames, DATASET_MANIFEST_SCHEMA)
+                if bad_header:                           # typed columns: a manifest without image_path is refused
+                    raise DatasetError(f"{mf.name}: " + "; ".join(bad_header))
+                for line, row in enumerate(reader, start=2):
+                    typed, errs = validate_row(row, DATASET_MANIFEST_SCHEMA, line)
+                    if errs:                             # a row with a wrong data type is not used at all
+                        manifest_errors += [f"{mf.name} {e}" for e in errs]
+                        continue
+                    manifest[typed["image_path"]] = {k: ("" if v is None else v) for k, v in typed.items()}
         files = []
         for split_dir in sorted((folder / "images").iterdir()) if (folder / "images").is_dir() else []:
             split = {"valid": "val", "validation": "val"}.get(split_dir.name, split_dir.name)
@@ -628,7 +643,8 @@ class DatasetService:
         tags = dict(tags or {})
         batch_id = "batch_" + uuid.uuid4().hex
         known_by = {}                                    # duplicates are judged per product variant (row scope)
-        res = {"imported": [], "duplicates": [], "errors": [], "annotated": 0, "negative": 0, "unannotated": 0}
+        res = {"imported": [], "duplicates": [], "errors": list(manifest_errors), "annotated": 0, "negative": 0,
+               "unannotated": 0}
         pt_by_class = {p["class_name"]: p["id"] for p in self.catalog.list_packet_types()}
         for i, (split, split_name, f) in enumerate(files):
             if cancel and cancel():
@@ -638,7 +654,7 @@ class DatasetService:
                 label = folder / "labels" / split_name / f"{f.stem}.txt"
                 boxes = None
                 row = manifest.get(f"images/{split_name}/{f.name}")
-                held = str((row or {}).get("held") or "").strip().lower() in ("1", "true", "yes")
+                held = (row or {}).get("held") is True
                 if label.exists():
                     w, h = _image_size(f)
                     boxes = []
@@ -859,8 +875,8 @@ class DatasetService:
         return {"images": len(ids), "archived": bool(archived)}
 
     # ================================================================ annotations
-    def annotation_issues(self, meta, ann, class_names=None):
-        """Validation errors of one annotation (empty list = valid)."""
+    def annotation_issues(self, meta, ann, class_names=None, allowed_memo=None):
+        """Validation errors of one annotation (empty list = valid). allowed_memo: see allowed_classes."""
         class_names = set(self.catalog.class_names()) if class_names is None else class_names
         errs = []
         if ann["status"] == NEGATIVE and ann["boxes"]:
@@ -868,9 +884,9 @@ class DatasetService:
         if ann["status"] == ANNOTATED and not ann["boxes"]:
             errs.append("annotated without boxes (mark it negative instead)")
         W, H = meta["width"], meta["height"]
-        allowed = self.allowed_classes(meta)
+        allowed = self.allowed_classes(meta, allowed_memo)
         owner = self.owner_of(meta)
-        not_held = set((self.cfg.get("annotation") or {}).get("held_not_allowed", {}).get(
+        not_held =set((self.cfg.get("annotation") or {}).get("held_not_allowed", {}).get(
             f"{owner[0]}/{owner[1]}" if owner else "", []))
         for i, b in enumerate(ann["boxes"], 1):
             if b.get("held") and b["class_name"] in not_held:
@@ -993,7 +1009,7 @@ class DatasetService:
 
     def state_fingerprint(self):
         """Changes whenever anything readiness depends on changes (labels, tags, splits, groups, classes)."""
-        h = hashlib.sha1()
+        h = hashlib.sha1(usedforsecurity=False)
         for m in sorted(self.list_images(), key=lambda m: m["id"]):
             a = self.get_annotation(m["id"])
             h.update(repr((m["id"], m.get("split"), m.get("group"), sorted(m.get("packet_type_ids") or []),
@@ -1606,7 +1622,7 @@ class DatasetService:
             lab = self.get_label(m["id"])
             if lab and lab["label"] == source:
                 labels.append({"id": m["id"], "name": m["original_name"], "revision": lab["revision"]})
-        plan_id = "remap_" + hashlib.sha1(repr((source, target, boxes, labels)).encode()).hexdigest()[:16]
+        plan_id = "remap_" + hashlib.sha1(repr((source, target, boxes, labels)).encode(), usedforsecurity=False).hexdigest()[:16]
         plan = {"id": plan_id, "source": source, "target": target, "boxes": boxes, "labels": labels,
                 "n_boxes": sum(x["boxes"] for x in boxes), "n_labels": len(labels)}
         self._plans[plan_id] = plan
@@ -2129,7 +2145,7 @@ class DatasetService:
         units = {}
         for k in range(len(images)):
             units.setdefault(find(k), []).append(k)
-        order = sorted(units.values(), key=lambda u: hashlib.md5(f"{seed}:{images[u[0]]['id']}".encode()).hexdigest())
+        order = sorted(units.values(), key=lambda u: hashlib.md5(f"{seed}:{images[u[0]]['id']}".encode(), usedforsecurity=False).hexdigest())
         unit_boxes = []                                        # per unit: {class: annotated boxes}
         for u in order:
             cs = {}
@@ -2526,7 +2542,7 @@ class DatasetService:
                         "first": datetime.fromtimestamp(t0).isoformat(timespec="seconds"),
                         "last": datetime.fromtimestamp(ses[-1][0]).isoformat(timespec="seconds"), "splits": splits,
                         "mixed": sum(1 for k in splits if k != "train") > 0 and "train" in splits})
-        plan_id = "groups_" + hashlib.sha1(repr([(g["group"], g["ids"]) for g in out]).encode()).hexdigest()[:16]
+        plan_id = "groups_" + hashlib.sha1(repr([(g["group"], g["ids"]) for g in out]).encode(), usedforsecurity=False).hexdigest()[:16]
         plan = {"id": plan_id, "gap_s": gap_s, "groups": out, "untimed": [m["id"] for _, m in untimed],
                 "images": sum(len(g["ids"]) for g in out), "mixed_groups": sum(1 for g in out if g["mixed"]),
                 "only_ungrouped": only_ungrouped}

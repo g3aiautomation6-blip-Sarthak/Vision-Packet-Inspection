@@ -1,90 +1,19 @@
 {
- "deployed_model_id": "model_v009_f9231d",
- "history": [
-  {
-   "model_id": "model_v010_4d56dc",
-   "previous_model_id": null,
-   "task_type": "detection",
-   "action": "deploy",
-   "reason": "na",
-   "by": "SM 464",
-   "at": "2026-10-22T09:43:14"
-  },
-  {
-   "model_id": "model_v009_f9231d",
-   "previous_model_id": "model_v010_4d56dc",
-   "task_type": "detection",
-   "action": "deploy",
-   "reason": "aa",
-   "by": "SM 464",
-   "at": "2026-10-22T09:50:05"
-  }
- ],
- "specialist_id": "spec_20261013_111154_6e8124",
+ "deployed_model_id": null,
+ "history": [],
+ "deployed_by_task": {},
+ "specialist_id": "spec_20261123_135858_2ff54a",
  "specialist_history": [
   {
-   "specialist_id": "spec_20261013_111154_6e8124",
+   "specialist_id": "spec_20261123_135858_2ff54a",
    "previous": null,
    "action": "adopt",
    "reason": "POC2 production P2/P3 specialist (packet_vision/config.yaml)",
    "by": "SM 464",
-   "at": "2026-10-13T11:11:54"
+   "at": "2026-11-23T13:58:58"
   }
  ],
- "deployed_by_task": {
-  "detection": "model_v009_f9231d"
- },
  "product_deployments": [
-  {
-   "model_id": "model_v008_5dd116",
-   "product_id": "0_1kw",
-   "variant_id": "standard",
-   "previous_model_id": null,
-   "action": "deploy",
-   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
-   "by": "SM 464",
-   "at": "2026-10-23T09:19:31"
-  },
-  {
-   "model_id": "model_v008_5dd116",
-   "product_id": "0_1kw",
-   "variant_id": "standard",
-   "previous_model_id": "model_v008_5dd116",
-   "action": "deploy",
-   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
-   "by": "SM 464",
-   "at": "2026-10-23T09:19:41"
-  },
-  {
-   "model_id": "model_v008_5dd116",
-   "product_id": "0_1kw",
-   "variant_id": "standard",
-   "previous_model_id": "model_v008_5dd116",
-   "action": "deploy",
-   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
-   "by": "SM 464",
-   "at": "2026-10-23T09:19:45"
-  },
-  {
-   "model_id": "model_v008_5dd116",
-   "product_id": "0_1kw",
-   "variant_id": "standard",
-   "previous_model_id": "model_v008_5dd116",
-   "action": "deploy",
-   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
-   "by": "SM 464",
-   "at": "2026-10-23T09:19:46"
-  },
-  {
-   "model_id": "model_v008_5dd116",
-   "product_id": "0_1kw",
-   "variant_id": "standard",
-   "previous_model_id": "model_v008_5dd116",
-   "action": "deploy",
-   "reason": "deployed Candidate from dataset v8 v8 from Model Registry",
-   "by": "SM 464",
-   "at": "2026-10-23T09:19:56"
-  },
   {
    "model_id": "model_v019_882cd6",
    "product_id": "3_6kw",
@@ -94,6 +23,16 @@
    "reason": "2026-10-31 user request: YOLO11s + P2/P3 specialist, inspection engine v2. Rollback: redeploy model_v009_f9231d",
    "by": "SM 464",
    "at": "2026-10-31T18:21:34"
+  },
+  {
+   "model_id": "model_v020_8f22ac",
+   "product_id": "3_6kw",
+   "variant_id": "standard",
+   "previous_model_id": "model_v019_882cd6",
+   "action": "deploy",
+   "reason": "inspection page: profile 'New - YOLO11 v020 + Kaggle classifier'",
+   "by": "SM 464",
+   "at": "2026-11-20T17:19:15"
   }
  ]
 }

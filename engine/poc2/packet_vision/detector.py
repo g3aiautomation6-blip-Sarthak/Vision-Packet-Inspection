@@ -54,7 +54,7 @@ class Detector:
         except ValueError:
             rel = str(path)
         import hashlib
-        md5 = hashlib.md5(path.read_bytes()).hexdigest() if path.is_file() else ""
+        md5 = hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest() if path.is_file() else ""
         self.info = {"name": getattr(cfg, "name", arch or path.stem), "weights": rel, "weights_abs": str(path),
                      "md5": md5, "model_dir": arch or path.stem, "num_classes": len(names),
                      "classes": {i: n for i, n in enumerate(names)},

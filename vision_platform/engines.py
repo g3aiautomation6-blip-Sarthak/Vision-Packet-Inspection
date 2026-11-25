@@ -36,7 +36,7 @@ def _md5(p):
     st = Path(p).stat()                                      # re-hashed whenever the file changes (size / mtime)
     key = (str(p), st.st_size, st.st_mtime_ns)
     if key not in _md5_cache:
-        _md5_cache[key] = hashlib.md5(Path(p).read_bytes()).hexdigest()
+        _md5_cache[key] = hashlib.md5(Path(p).read_bytes(), usedforsecurity=False).hexdigest()
     return _md5_cache[key]
 
 

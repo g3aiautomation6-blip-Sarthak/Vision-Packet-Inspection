@@ -132,6 +132,11 @@ def main(job_dir):
         if job.get("architecture") and m.get("architecture") != job["architecture"]:
             log(f"WARNING: the trained network is {m.get('architecture') or 'unrecognised'}, "
                 f"the start weights were {job['architecture']}")
+        from vision_platform.exit_codes import missing_outputs
+        bad = missing_outputs(Path(job["workspace"]) / "models" / m["id"] / "weights.pt",
+                              Path(job["workspace"]) / "models" / m["id"] / "model.json")
+        if bad:                                          # exit 0 only with the final output in place (exit_codes.py)
+            raise RuntimeError(f"registered model {m['id']} is incomplete: missing or empty {bad}")
         update(status="completed", finished_at=now_iso(), result_model_id=m["id"])
         progress(phase="completed")
         log(f"registered CANDIDATE {m['id']}" + (f" ({m['architecture']})" if m.get("architecture") else "")

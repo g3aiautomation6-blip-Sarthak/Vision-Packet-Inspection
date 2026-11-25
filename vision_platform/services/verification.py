@@ -473,7 +473,7 @@ class VerificationService:
         w = self.specialists.weights_path(rec["id"])
         if not w.exists():
             out.append("classifier weights missing")
-        elif hashlib.md5(w.read_bytes()).hexdigest() != rec.get("md5"):
+        elif hashlib.md5(w.read_bytes(), usedforsecurity=False).hexdigest() != rec.get("md5"):
             out.append("classifier weights changed on disk (md5 differs from the registry)")
         if for_activation and rec.get("status") != "approved":
             out.append(f"classifier is {rec.get('status')} - only an approved classifier can be activated")

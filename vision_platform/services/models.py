@@ -180,7 +180,7 @@ class ModelRegistry:
         shutil.copy2(src, d / ad.weights_name)
         for f in ad.sidecar_files(src):
             shutil.copy2(f, d / Path(f).name)
-        md5 = hashlib.md5((d / ad.weights_name).read_bytes()).hexdigest()
+        md5 = hashlib.md5((d / ad.weights_name).read_bytes(), usedforsecurity=False).hexdigest()
         m = {"id": model_id, "version": version, "name": name or f"Model v{version}", "adapter": ad.id,
              "task_type": ad.task_type, "framework": ad.id, "weights": ad.weights_name, "md5": md5,
              "classes": classes, "preprocessing": pre or {}, "lineage": lineage or {}, "status": CANDIDATE,
@@ -436,7 +436,7 @@ class SpecialistRegistry:
             except AdapterError as e:
                 raise ModelError(str(e))
             weights_name = ad.weights_name
-        md5 = hashlib.md5(src.read_bytes()).hexdigest()
+        md5 = hashlib.md5(src.read_bytes(), usedforsecurity=False).hexdigest()
         for x in self.list():                    # same file through the same adapter = the same specialist
             if x["md5"] == md5 and (x.get("adapter") or "poc2_p2p3") == adapter and \
                     all(x.get(k) == (extra or {}).get(k) for k in ("product_id", "variant_id")):

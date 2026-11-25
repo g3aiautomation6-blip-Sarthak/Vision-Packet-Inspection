@@ -36,7 +36,8 @@ IND_UNKNOWN = "UNKNOWN"
 
 # ---- event types (API / real-time contract)
 EVENT_TYPES = ("inspection.started", "inspection.stopped", "packet.detected", "packet.identity_confirmed",
-               "packet.transfer_confirmed", "packet.identity_corrected", "packet.duplicate_detected", "packet.unexpected", "packet.unknown",
+               "packet.transfer_confirmed", "packet.identity_corrected", "packet.piece_joined",
+               "packet.duplicate_detected", "packet.unexpected", "packet.unknown",
                "packet.unknown_resolved", "packet.rejected",
                "cycle.started", "cycle.updated", "cycle.completed", "cycle.pass", "cycle.trial_pass", "cycle.fail",
                "box.present",

@@ -225,7 +225,7 @@ class MobileNetVerifier(ModelAdapter):
                 if bad >= int(p["patience"]):
                     hooks["log"](f"early stop at epoch {ep}, best epoch {best_ep}")
                     break
-        model.load_state_dict(torch.load(out / "best.pt"))
+        model.load_state_dict(torch.load(out / "best.pt", map_location="cpu", weights_only=True))
         model.eval()
         onnx = out / "model.onnx"
         torch.onnx.export(model, torch.randn(1, 3, imgsz, imgsz), str(onnx), input_names=["x"], output_names=["logits"],

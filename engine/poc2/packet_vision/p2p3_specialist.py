@@ -97,7 +97,7 @@ class P2P3Specialist:
         self.times_ms = []                        # per-call latency (all crops of one frame, incl. preprocessing)
         self.load_time_s = time.perf_counter() - t0
         import hashlib
-        self.info = {"weights": str(path), "md5": hashlib.md5(path.read_bytes()).hexdigest(), "imgsz": self.size,
+        self.info = {"weights": str(path), "md5": hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest(), "imgsz": self.size,
                      "pad": self.pad, "threads": so.intra_op_num_threads, "load_time_s": round(self.load_time_s, 2)}
 
     def predict_p3(self, frame, boxes):

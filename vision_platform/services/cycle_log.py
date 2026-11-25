@@ -14,10 +14,13 @@ Nothing here is uploaded anywhere: the records stay on this PC.
 """
 import csv
 import io
+import logging
 import os
 import threading
 from datetime import datetime
 from pathlib import Path
+
+from ..tabular import CYCLE_RESULT_SCHEMA, validate_row
 
 COLUMNS = ["Cycle ID", "Started", "Completed", "Duration (s)", "Box / Track", "Product", "Variant", "Recipe Revision",
            "Expected", "Verified", "Missing", "Duplicates", "Unknown / Ambiguous", "Result", "Engine Result",
@@ -35,6 +38,7 @@ class CycleResultLog:
     def __init__(self, records_dir):
         self.root = Path(records_dir)
         self._keys = {}                                   # file -> set of cycle ids already written
+        self.rejected = []                                # rows refused by the column type check (tabular.py)
 
     def path(self, day, candidate=False):
         base = self.root / "candidate_tests" if candidate else self.root
@@ -134,7 +138,14 @@ class CycleResultLog:
         for p in (self.path(day, candidate), self.path(day, candidate).with_name("cycle_results_v2.csv")):
             if p.exists():
                 with _lock, open(p, encoding="utf-8-sig", newline="") as fh:
-                    rows += [r for r in csv.DictReader(fh) if r.get("Cycle ID") and r.get("Result") in ("OK", "NG")]
+                    for line, r in enumerate(csv.DictReader(fh), start=2):
+                        _, errs = validate_row(r, CYCLE_RESULT_SCHEMA, line)
+                        if errs:                         # typed columns: a row with a wrong data type (edited or
+                            self.rejected.extend(f"{p.name} {e}" for e in errs)   # damaged file) is never counted
+                            logging.getLogger(__name__).warning("cycle record refused (column type): %s %s",
+                                                                p, "; ".join(errs))
+                            continue
+                        rows.append(r)
         return rows[::-1][:limit]
 
     def totals(self, day=None, candidate=False):

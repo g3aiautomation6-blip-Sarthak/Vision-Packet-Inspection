@@ -65,7 +65,7 @@ def run_stamp():
 
 def class_map_version(classes):
     """Short content hash of an ordered class list - the identity of a class map."""
-    return hashlib.sha1(json.dumps(list(classes or []), ensure_ascii=False).encode()).hexdigest()[:12]
+    return hashlib.sha1(json.dumps(list(classes or []), ensure_ascii=False).encode(), usedforsecurity=False).hexdigest()[:12]
 
 
 def build_manifest(rep, model, cfg, datasets=None, catalog=None):
@@ -114,7 +114,7 @@ def build_manifest(rep, model, cfg, datasets=None, catalog=None):
     core = {k: m[k] for k in ("product_id", "variant_id", "dataset", "profile", "operating_point", "pipeline")}
     core["model"] = {k: m["model"][k] for k in ("id", "md5", "class_map_version")}
     core["specialist"] = spec and {k: spec.get(k) for k in ("id", "md5", "fusion", "routing", "verification_config_version")}
-    m["fingerprint"] = hashlib.sha1(json.dumps(core, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    m["fingerprint"] = hashlib.sha1(json.dumps(core, sort_keys=True, default=str).encode(), usedforsecurity=False).hexdigest()[:16]
     return m
 
 

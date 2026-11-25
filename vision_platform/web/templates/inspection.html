@@ -1,31 +1,32 @@
 {% extends "base.html" %}
-{% block subtitle %}Choose the product, choose the camera or a test video, press Start — the result appears on its own{% endblock %}
+{% block subtitle %}Place the packets. The result appears on its own.{% endblock %}
 {% block content %}
 <div class="op-grid">
   <div class="stack op-camera" id="op-camera">
     <div class="stage op-stage" id="stage">
       <video id="video" autoplay playsinline muted hidden></video>
       <img id="stage-img" alt="still image result" hidden>
-      <div class="placeholder" id="stage-ph">Choose a product and press Start.</div>
+      <div class="placeholder" id="stage-ph">Press Start to open the camera.</div>
       <div class="op-chip" id="cam-state" data-state="Stopped" role="status" aria-live="polite">Stopped</div>
+      <div class="op-chip op-rec" id="stage-rec" title="The camera frames of this cycle are recorded for replay" hidden>REC</div>
     </div>
+    <div class="pk-tiles" id="v2-tiles" hidden></div>
+    <div class="op-strip" id="op-strip"></div>
     <div class="small muted" id="stage-info"></div>
   </div>
   <div class="stack op-details" id="op-details">
-    <section class="card"><div class="card-h"><h2>1 · Product</h2></div><div class="card-b" id="op-product"></div></section>
-    <section class="card"><div class="card-h"><h2>2 · Input</h2></div><div class="card-b" id="op-source"></div></section>
-    <section class="card"><div class="card-h"><h2>3 · Inspect</h2></div><div class="card-b" id="op-run"></div></section>
-    <section class="card" id="v2-card" hidden><div class="card-h"><h2>Inspection cycle</h2><span class="small muted">packets in any order, each counted once</span></div><div class="card-b" id="v2"></div></section>
-    <section class="card legacy-panel"><div class="card-h"><h2>Expected packets</h2></div><div class="card-b flush" id="packets"></div></section>
-    <section class="card legacy-panel legacy-tools" id="rec-card"><div class="card-h"><h2>Record frames for the dataset</h2><span class="small muted">exactly what the model receives - to label and to test hand-held recognition</span></div><div class="card-b" id="rec"></div></section>
+    <section class="card op-run-card"><div class="card-b" id="op-run"></div></section>
+    <section class="card" id="review-card" hidden><div class="card-h"><h2>Review detections</h2><span class="small muted">confirm, correct or reject. Your result is recorded as your decision.</span></div><div class="card-b" id="review"></div></section>
+    <section class="card op-setup"><div class="card-h"><h2>Setup</h2></div><div class="card-b stack">
+      <div id="op-product"></div><div id="op-source"></div></div></section>
+    <section class="card op-today-card"><div class="card-h"><h2>Today</h2><span class="row" id="op-exports"></span></div>
+      <div class="op-today" id="op-today"></div><div class="card-b flush" id="records"></div></section>
+    <section class="card legacy-panel legacy-tools"><div class="card-h"><h2>Expected packets</h2></div><div class="card-b flush" id="packets"></div></section>
+    <section class="card legacy-panel legacy-tools" id="rec-card"><div class="card-h"><h2>Record frames for the dataset</h2><span class="small muted">exactly what the model receives, to label and to test hand-held recognition</span></div><div class="card-b" id="rec"></div></section>
     <section class="card legacy-panel legacy-tools"><div class="card-h"><h2>Detections</h2><span class="small muted">tracked packets of this cycle (ByteTrack id)</span></div><div class="card-b flush" id="detections"><div class="empty small">Detections appear here while inspecting.</div></div></section>
-    <section class="card" id="review-card" hidden><div class="card-h"><h2>Review detections</h2><span class="small muted">confirm, correct or reject — your result is recorded as your decision</span></div><div class="card-b" id="review"></div></section>
+    <details class="card op-adv" id="v2-card" hidden><summary class="card-h"><h2>Packets in view <span class="small muted" id="v2-count"></span></h2><span class="small muted">technical</span></summary><div class="card-b" id="v2"></div></details>
+    <details class="card op-adv" id="advanced"><summary class="card-h"><h2>Advanced details</h2><span class="small muted">for technical staff</span></summary><div class="card-b" id="adv-body"></div></details>
   </div>
 </div>
-<details class="card mt op-adv" id="advanced">
-  <summary class="card-h"><h2>Advanced details</h2><span class="small muted">for technical staff</span></summary>
-  <div class="card-b" id="adv-body"></div>
-</details>
-<section class="card mt"><div class="card-h"><h2>Recent inspections</h2><a class="btn btn-sm" href="/reports#tab=records">History & export</a></div><div class="card-b flush" id="records"></div></section>
 {% endblock %}
 {% block scripts %}<script type="module" src="{{ url_for('static', filename='js/inspection.js') }}"></script>{% endblock %}

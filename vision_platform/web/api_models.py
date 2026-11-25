@@ -712,7 +712,7 @@ def model_import():
             import hashlib
             from ..bootstrap import poc2_model_md5, poc2_training_sha1
             sha = None
-            if hashlib.md5(weights[0].read_bytes()).hexdigest() == poc2_model_md5(p):
+            if hashlib.md5(weights[0].read_bytes(), usedforsecurity=False).hexdigest() == poc2_model_md5(p):
                 sha = poc2_training_sha1(p)                # the POC2 detector: its training images are known
             pkg, sha = _package_files(files, sha)          # a model trained elsewhere from a platform package
             m = p.models.register(weights[0], name, {"type": "imported", "source_path": weights[0].name,

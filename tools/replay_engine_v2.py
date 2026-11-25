@@ -56,6 +56,7 @@ def main():
     ap.add_argument("--video", required=True)
     ap.add_argument("--fps", type=float, default=10.0)
     ap.add_argument("--required", nargs="+", required=True)
+    ap.add_argument("--optional", nargs="*", default=[], help="recipe rows that may be absent (e.g. P6_3.6kw)")
     ap.add_argument("--config", help="optional JSON with engine config overrides")
     ap.add_argument("--variant", default="3_6kw/standard", help="product/variant whose platform_config settings apply")
     ap.add_argument("--specialist", choices=["config", "disabled", "correct", "force-authoritative"], default="config",
@@ -84,6 +85,7 @@ def main():
         print("recognition rules:", cfg["recognition"]["no_identity_in_hand"], "| placement:",
               {k: cfg["placement"][k] for k in ("stable_s", "measured_jitter")})
         eng = InspectionEngine(cfg, "replay", "replay", {"revision": None, "required": {c: 1 for c in a.required},
+                                                         "optional": {c: 1 for c in a.optional},
                                                          "fail_on_unexpected": True, "min_confidence": 0.5},
                                Path(td) / "store", detector=det, classifier=spec)
         cap = cv2.VideoCapture(a.video)
@@ -102,6 +104,9 @@ def main():
                 lat.append((time.perf_counter() - t0) * 1000)
                 busy_until = tv + lat[-1] / 1000
             i += 1
+        if not lat:                                      # nothing replayed: an unreadable video is a failure
+            print(f"ERROR: no frame could be read from {a.video}")
+            return 1
         snap = eng.snapshot()
         if snap["cycle"]["status"] == "CYCLE_IN_PROGRESS":
             snap = eng.finish(i / vfps, by="end of video")
@@ -118,7 +123,9 @@ def main():
     Path(a.out).write_text(json.dumps(rep, indent=1, default=str))
     print(json.dumps({k: rep[k] for k in ("ai_fps", "frames_processed", "latency_ms", "event_counts")}, indent=1))
     print("cycle:", json.dumps({k: rep["cycle"][k] for k in ("status", "result", "reason", "counts")}, indent=1))
+    from vision_platform.exit_codes import finish
+    return finish(a.out, label="replay report")         # 0 only with the report written (exit_codes.py)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

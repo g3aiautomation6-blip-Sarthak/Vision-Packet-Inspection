@@ -1,6 +1,6 @@
 {
  "id": "3_6kw",
- "name": "3.6kw",
+ "name": "3.4kw",
  "code": "3_6kw",
  "description": "",
  "created_at": "2026-10-12T13:45:18",
@@ -13,16 +13,16 @@
    "created_at": "2026-10-12T13:45:18",
    "inspection_assignment": {
     "engine": "platform",
-    "model_id": "model_v019_882cd6",
+    "model_id": "model_v020_8f22ac",
     "revision": null,
     "assigned_by": "SM 464",
-    "assigned_at": "2026-10-31T18:21:34",
-    "reason": "2026-10-31 user request: YOLO11s + P2/P3 specialist, inspection engine v2. Rollback: redeploy model_v009_f9231d",
+    "assigned_at": "2026-11-20T17:19:15",
+    "reason": "inspection page: profile 'New - YOLO11 v020 + Kaggle classifier'",
     "deployment": {
-     "model_id": "model_v019_882cd6",
-     "model_name": "3.6kW YOLO11s six-class (Kaggle 2026-10-31)",
-     "model_version": 19,
-     "md5": "4e657d94b15c2f583bde56c29d041cbb",
+     "model_id": "model_v020_8f22ac",
+     "model_name": "3.6kW YOLO11s production retrain (Kaggle 2026-11-20)",
+     "model_version": 20,
+     "md5": "f0d494cdf0c31ae87fa094f87ae7ab48",
      "task_type": "detection",
      "classes": [
       "P1_3.6kw",
@@ -32,21 +32,26 @@
       "P5_3.6kw",
       "P6_3.6kw"
      ],
-     "weights": "models\\model_v019_882cd6\\weights.pt",
+     "weights": "models\\model_v020_8f22ac\\weights.pt",
      "adapter": "ultralytics_detect",
      "inference": {
       "device": "cpu",
       "imgsz": 640,
       "nms_iou": 0.5,
       "agnostic_nms": true,
-      "min_conf": 0.25
+      "min_conf": 0.25,
+      "prefer_onnx": true,
+      "accelerated_runtimes": [
+       "openvino",
+       "onnx"
+      ]
      },
      "verification": {
       "mode": "YOLO only",
       "version": null
      },
      "specialist_id": "spec_20261013_111154_6e8124",
-     "recipe_revision_at_deploy": 4
+     "recipe_revision_at_deploy": 19
     }
    },
    "inspection_assignment_history": [
@@ -82,50 +87,23 @@
       "revision": null
      },
      "reason": "2026-10-31 user request: YOLO11s + P2/P3 specialist, inspection engine v2. Rollback: redeploy model_v009_f9231d"
+    },
+    {
+     "at": "2026-11-20T17:19:15",
+     "by": "SM 464",
+     "from": {
+      "engine": "platform",
+      "model_id": "model_v019_882cd6",
+      "revision": null
+     },
+     "to": {
+      "engine": "platform",
+      "model_id": "model_v020_8f22ac",
+      "revision": null
+     },
+     "reason": "inspection page: profile 'New - YOLO11 v020 + Kaggle classifier'"
     }
    ]
-  }
- ],
- "deleted_variants": [
-  {
-   "id": "1",
-   "name": "Packet 1",
-   "at": "2026-10-15T10:07:51",
-   "by": "SM 464",
-   "reason": "na",
-   "recipes_archived_to": null
-  },
-  {
-   "id": "2",
-   "name": "packet 2",
-   "at": "2026-10-15T10:12:16",
-   "by": "SM 464",
-   "reason": "na",
-   "recipes_archived_to": null
-  },
-  {
-   "id": "3",
-   "name": "packet 3",
-   "at": "2026-10-15T10:12:21",
-   "by": "SM 464",
-   "reason": "na",
-   "recipes_archived_to": null
-  },
-  {
-   "id": "4",
-   "name": "packet 4",
-   "at": "2026-10-15T10:12:28",
-   "by": "SM 464",
-   "reason": "na",
-   "recipes_archived_to": null
-  },
-  {
-   "id": "5",
-   "name": "packet 5",
-   "at": "2026-10-15T10:12:33",
-   "by": "SM 464",
-   "reason": "na",
-   "recipes_archived_to": null
   }
  ]
 }

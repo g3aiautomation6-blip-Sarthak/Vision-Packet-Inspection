@@ -124,7 +124,7 @@ class CleanupService:
         after_metas = [m for m, _ in scope if m["id"] not in {r["id"] for r in rows["remove"]}]
         per_b, boxes_b = self._counts(before_metas, keep)
         plan_id = "cleanup_" + hashlib.sha1(repr((pid, vid, keep, include_untagged, [r["id"] for r in rows["remove"]],
-                                                  [r["id"] for r in rows["strip"]])).encode()).hexdigest()[:16]
+                                                  [r["id"] for r in rows["strip"]])).encode(), usedforsecurity=False).hexdigest()[:16]
         impact_versions = sorted({n for r in rows["remove"] + rows["strip"] for n in r["versions"]})
         plan = {"id": plan_id, "product_id": pid, "variant_id": vid, "label": f"{p['name']} / {v['name']}",
                 "keep": keep, "include_untagged": include_untagged,

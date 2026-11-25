@@ -35,7 +35,7 @@ _file_cache, _file_lock = {}, threading.Lock()
 
 
 def _md5(path):
-    h = hashlib.md5()
+    h = hashlib.md5(usedforsecurity=False)
     with open(path, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)

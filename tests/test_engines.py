@@ -200,6 +200,8 @@ def test_identity_only_track_is_uncertain_not_present():
 @pytest.mark.slow
 def test_poc2_engine_detections_identical_to_poc2_on_real_images(eng_ok):
     """POC2's own Detector + _apply_specialist run standalone vs the platform's POC2 engine on real product photos."""
+    if not (ENGINE / "Packet _ Dataset").is_dir():
+        pytest.skip("POC2 dataset not available (set POC2_DATA_ROOT)")
     import copy
 
     import cv2

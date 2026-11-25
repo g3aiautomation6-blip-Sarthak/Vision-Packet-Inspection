@@ -213,7 +213,7 @@ def failure_paths(p, model, rev):
 def bench_training(p, model, video, expected, rules, seconds):
     """Live throughput while a real training job runs; deployed weights must stay byte-identical."""
     dep = p.models.deployed_model()
-    before = hashlib.md5(p.models.weights_path(dep["id"]).read_bytes()).hexdigest() if dep else None
+    before = hashlib.md5(p.models.weights_path(dep["id"]).read_bytes(), usedforsecurity=False).hexdigest() if dep else None
     versions = [v for v in p.datasets.list_versions() if v["trainable"]]
     if not versions:
         return {"skipped": "no trainable dataset version"}
@@ -238,7 +238,7 @@ def bench_training(p, model, video, expected, rules, seconds):
         pass
     time.sleep(2)
     j2 = p.training.refresh(j2["id"])
-    after = hashlib.md5(p.models.weights_path(dep["id"]).read_bytes()).hexdigest() if dep else None
+    after = hashlib.md5(p.models.weights_path(dep["id"]).read_bytes(), usedforsecurity=False).hexdigest() if dep else None
     return {"live_during_training": live, "training_threads": j["params"]["threads"],
             "cancel_status": j["status"], "cancel_seconds": round(cancel_s, 1),
             "killed_job_status": j2["status"], "killed_job_error": j2.get("error"),

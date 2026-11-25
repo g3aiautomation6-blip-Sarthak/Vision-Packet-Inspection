@@ -1,12 +1,11 @@
-"""Inspection engine v2 API: controls that are not covered by /api/live/start|finish|next, cycle history, statistics
-and CSV / Excel exports. Live state reaches the page through /api/live/state (key `engine_v2`), the platform's
+"""Inspection engine v2 API: controls that are not covered by /api/live/start|finish|next, cycle history and
+statistics (reports: /api/history). Live state reaches the page through /api/live/state (key `engine_v2`), the platform's
 existing real-time mechanism (polled every 500 ms by the inspection page; events carry ids and seq numbers so a
 re-delivered event never changes a count - counts come only from the engine's cycle state).
 """
 import hashlib
-import time
 
-from flask import Blueprint, Response, current_app, request
+from flask import Blueprint, current_app, request
 
 from ..inspection_engine.config import engine_config
 from ..inspection_engine.store import CycleStore, ReportService
@@ -101,20 +100,3 @@ def cycle(cid):
         raise ApiError("cycle not found", status=404, code="not_found")
     return ok(c)
 
-
-@bp.get("/export")
-def export():
-    fmt = request.args.get("format", "csv")
-    if fmt not in ("csv", "xlsx"):
-        raise ApiError("format must be csv or xlsx")
-    f = _filters()
-    rep = ReportService(_store(), P().catalog)
-    rows = rep.rows(**f)
-    tag = f"{f['date_from'] or 'all'}_{f['date_to'] or 'all'}" + (f"_{f['product_id']}" if f["product_id"] else "")
-    name = f"inspection_cycles_{tag}_{time.strftime('%H%M%S')}"
-    if fmt == "csv":
-        return Response(rep.csv_bytes(rows), mimetype="text/csv",
-                        headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
-    return Response(rep.xlsx_bytes(rows),
-                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="{name}.xlsx"'})

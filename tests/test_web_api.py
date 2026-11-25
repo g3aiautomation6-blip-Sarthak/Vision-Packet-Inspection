@@ -55,6 +55,49 @@ def wait_task(c, resp, timeout=60):
     raise TimeoutError(tid)
 
 
+def test_portal_shutdown_is_forwarded_with_the_csrf_header(web, monkeypatch):
+    _, c, _ = web
+    sent = []
+
+    class Reply:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda r, timeout: sent.append(r) or Reply())
+    r = post(c, "/api/portal/shutdown")
+    assert r.status_code == 200 and j(r)["data"]["forwarded"] is True
+    assert sent[0].full_url == "http://127.0.0.1:8000/api/packet/shutdown" and sent[0].get_method() == "POST"
+    assert sent[0].get_header("X-vp-request") == "1"
+
+
+def test_portal_shutdown_refuses_cross_site_requests(web, monkeypatch):
+    _, c, _ = web
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: pytest.fail("must not reach the portal"))
+    assert c.post("/api/portal/shutdown").status_code == 403
+    assert c.post("/api/portal/shutdown", headers={**H, "Origin": "http://evil.example"}).status_code == 403
+    assert c.post("/portal-shutdown").status_code == 404                 # the unguarded route is gone
+
+
+def test_portal_shutdown_reports_an_unreachable_portal(web, monkeypatch):
+    _, c, _ = web
+
+    def down(*a, **k):
+        raise TimeoutError("timed out")
+    monkeypatch.setattr("urllib.request.urlopen", down)
+    r = post(c, "/api/portal/shutdown")
+    assert r.status_code == 502 and j(r)["error"]["code"] == "portal_unavailable"
+
+
+def test_leaving_the_dashboard_never_requests_a_shutdown():
+    from pathlib import Path
+    from vision_platform.web import __file__ as web_init
+    js = (Path(web_init).parent / "static" / "js" / "dashboard.js").read_text(encoding="utf-8")
+    assert "pagehide" not in js and "beforeunload" not in js and "sendBeacon" not in js
+
+
 def png_bytes(seed=0, size=(120, 160)):
     img = np.random.default_rng(seed).integers(0, 255, (*size, 3), dtype=np.uint8)
     return cv2.imencode(".png", img)[1].tobytes()

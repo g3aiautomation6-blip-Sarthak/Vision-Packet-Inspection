@@ -169,18 +169,38 @@ verification:                           # optional PRODUCT-SPECIFIC MobileNet id
     min_samples_per_class: 5
 
 inspection_engine:                     # inspection engine v2 (vision_platform/inspection_engine, docs/INSPECTION_ENGINE_AUDIT.md)
-  variants:                            # "product/variant": v2 | v2_candidate | legacy (unlisted = legacy engine)
+  variants:                            # "product/variant": v2 | v2_candidate | legacy (unlisted = default_engine)
     3_6kw/standard: v2                 # 2026-10-31: engine v2 for 3.6 kW live inspection (model_v019 deployed);
                                        # rollback: v2_candidate (+ redeploy model_v009) or legacy
+    kw/standard: legacy                # existing product: keeps the engine it had
+  default_engine: v2                   # every product added from now on
+  profiles:                            # inspection page dropdown: detector + P1/P2/P3 classifier pairs (2026-11-20)
+    3_6kw/standard:                    # choosing one deploys its model to the variant (audited) + its classifier
+      - id: v019_clf_v4
+        label: "Current - YOLO v019 + classifier v4"
+        model_id: model_v019_882cd6
+        classifier: inspection_engine/specialists/3_6kw_standard/p2p3_specialist.pt
+      - id: v020_clf_kaggle
+        label: "New - YOLO11 v020 + Kaggle classifier"
+        model_id: model_v020_8f22ac
+        classifier: inspection_engine/specialists/3_6kw_standard/kaggle_classifier_20261120   # ONNX: P1/P2/P3, P4-P6 = OTHER
+      - id: v020_clf_v4
+        label: "New - YOLO11 v020 + classifier v4"
+        model_id: model_v020_8f22ac
+        classifier: inspection_engine/specialists/3_6kw_standard/p2p3_specialist.pt
+  new_product_settings:                # ... and its detection: what the trained model sees in view is detected and counted
+    placement: {mode: seen, infer_hidden_placement: false}   # no stillness, no inverter, no size / look-alike rules
+    identity: {window: 10, min_votes: 5, min_share: 0.70}    # 5 agreeing frames at the recipe's confidence (calibrate)
   release:
     automatic_pass: true               # replays of test-1 / test-2 (2026-10-31) correct -> real PASS / FAIL;
                                        # false = TRIAL_PASS (not released) only
   reset_pin_sha256: ""                 # optional: SHA-256 of a supervisor PIN required for Reset / recovery
-  recording: {enabled: true, fps: 15, keep_days: 7}   # every live cycle's camera frames -> workspace/
+  recording: {enabled: true, fps: 15, keep_days: 30}   # every live cycle's camera frames -> workspace/
                                        # inspection_engine/recordings/<day>/<cycle_id>.mp4 (replay a wrong cycle with
                                        # tools/replay_engine_v2.py --model <id> --realtime --video <file>)
   placement:
-    stable_s: 0.8                      # (calibrate) seconds still above the inverter = placed
+    stable_s: 0.8                      # seconds still above the inverter = placed (2026-11-19: 0.5 tested - a
+                                       # packet counted before its identity settled: false FAIL 9b24958c - kept 0.8)
     measured_jitter: {shift_frac_p95: 0.035, size_frac_p95: 0.11}  # MEASURED 2026-10-31: model_v019 (YOLO11s, 960) on
                                        # test-1 still intervals, 307 obs (p95 0.0332 / 0.1054; workspace/reports/
                                        # box_jitter_v019.json); still = within 2x this jitter. Re-measure per model.
@@ -188,15 +208,29 @@ inspection_engine:                     # inspection engine v2 (vision_platform/i
     reassociate_s: 8.0                 # a counted packet re-placed elsewhere within 8 s (one box diagonal) = same packet
                                        # (test-2: P5 counted in the palm, then put in the top slot 5.5 s later)
     infer_hidden_placement: true       # confirmed packet vanishing inside the box (top slot / under foam) = placed,
+    unknown_min_conf: 0.50             # a still box must reach this ...
+    unknown_min_frames: 3              # ... for this many frames to be an unresolved packet; else it is detector noise
     hidden_confirm_s: 2.0              # flagged "inferred" in the evidence (test-2: P1 invisible in the top slot)
   variant_settings:                    # product-specific recognition rules (no packet names in the engine code)
     3_6kw/standard:
-      auto_complete_s: 1.5             # cycle closes 1.5 s after the 6th packet is confirmed (production pace)
+      size_checks:                     # physical length, fraction of the frame height, fixed camera (size_check.py)
+        P6_3.6kw:                      # correct stand lying still measured 0.451-0.474 in 8 recordings (2026-11-02)
+          max_long_frac: 0.50          # real wrong stand measured 0.526-0.543 (2026-11-02); re-measure if the camera moves
+          label: stand
+          detect_by_color: true        # YOLO is weak on the stand (often < 0.5): also found by its blue shape
+          still_s: 0.4                 # judged after this long still
+          color_hsv: {hue: [90, 135], min_sat: 25, min_val: 90}   # the blue metal, against brown cardboard
+      auto_complete_s: 1.0             # cycle closes 1.0 s after the last packet is confirmed (2026-11-19: 1.5 -> 1.0)
       identity: {window: 15, min_votes: 6, min_share: 0.75}   # ~1 s of agreeing frames at live speed (13-19 fps);
                                        # 3 votes = 0.2 s let a fleeting P1/P2/P3 label lock the identity (2026-11-02)
       recognition:
         no_identity_in_hand: [P2_3.6kw, P3_3.6kw]   # look-alike connectors: identity only when placed
         lookalike_classes: [P2_3.6kw, P3_3.6kw]
+        lookalike_other_class: P1_3.6kw  # read as P2/P3 but FIRMLY "not P2/P3" by the classifier = P1 (2026-11-19: v019
+                                         # reads 30 of 62 new P1 photos as P2/P3; the classifier calls all 62 "not P2/P3")
+        multi_piece_classes: []          # 2026-11-19 customer rule: P1 is ONE bag (connector joined or in 2-4 pieces
+                                         # INSIDE it); a 2nd / 3rd P1 bag is a DUPLICATE. Boxes on pieces inside the
+                                         # bag belong to it (physical.py find_spot: box inside the packet's box)
         lookalike_classifier:           # CPU MobileNetV3-Small P2/P3/OTHER (tools/p2p3_specialist/train.py)
           mode: correct                  # auto-correction: a confident P2<->P3 answer replaces the detector's;
                                          # unsure -> detector vote; OTHER -> no vote (authoritative needs calibration)

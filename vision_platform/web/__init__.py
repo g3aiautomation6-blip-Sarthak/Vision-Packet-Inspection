@@ -8,21 +8,38 @@ Security model (local, single PC, no accounts):
     to a cross-site request without a CORS preflight, and CORS is not enabled, so other web pages cannot drive the API;
   * uploads go to a staging folder under the workspace with sanitised relative names and per-purpose type lists;
     no endpoint accepts a server file path; files are served only by record id;
-  * request size is limited (MAX_CONTENT_LENGTH).
+  * request size is limited (MAX_CONTENT_LENGTH);
+  * inside the Quality Inspection Platform every request must also carry the portal's sign-in gate token
+    (platform_gate.py at the platform root): the utility cannot be used without the portal's Admin login.
 """
 import logging
+import sys
 import threading
 import traceback
 from collections import deque
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, request
+from flask import Flask, Response, request
 
 from .util import ApiError, NumpyJSON, clean_stale_uploads, jsonify
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1"}
 log = logging.getLogger("vision_platform.web")
+
+
+def _platform_gate():
+    """The platform's gate module (platform_gate.py beside the portal), or None when this utility runs on its own."""
+    try:
+        import platform_gate
+        return platform_gate
+    except ImportError:
+        root = Path(__file__).resolve().parents[3]          # <platform>/Vision-Packet-Inspection/vision_platform/web
+        if (root / "platform_gate.py").is_file():
+            sys.path.append(str(root))
+            import platform_gate
+            return platform_gate
+    return None
 
 
 class RingHandler(logging.Handler):
@@ -125,12 +142,23 @@ def create_app(platform=None, testing=False):
         except Exception as e:                                  # engine missing: evaluation reports it explicitly
             logging.getLogger("vision_platform.web").warning("POC2 specialist not registered: %s", e)
 
+    gate = _platform_gate()
+
     @app.before_request
     def guard():
         raw = request.host or ""
         host = raw[:raw.index("]") + 1] if raw.startswith("[") and "]" in raw else raw.split(":")[0]
         if host not in LOCAL_HOSTS:
             raise ApiError("this server only accepts local requests", status=403, code="forbidden")
+        if gate is not None:                                   # platform sign-in (portal login) required
+            allowed, status, reason = gate.check_request(request.host, request.cookies.get(gate.COOKIE_NAME, ""),
+                                                         request.headers.get(gate.HEADER_NAME, ""))
+            if not allowed:
+                gate.audit_refusal("packet", request.path, status, reason)
+                body, content_type = gate.denied_response_parts(status, reason, request.path)
+                return Response(body, status=status, content_type=content_type)
+        elif getattr(sys, "frozen", False):                    # packaged without the gate: never serve
+            return Response("platform gate missing", status=503, content_type="text/plain")
         if request.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS"):
             if request.headers.get("X-VP-Request") != "1":
                 raise ApiError("missing X-VP-Request header (cross-site requests are refused)", status=403,

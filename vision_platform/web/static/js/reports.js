@@ -4,6 +4,7 @@ import {
   loadingBox, markdown, modal, mount, raw, readHash, runTaskDialog, setBusy, setHash, table, tabs, toast, toastError,
 } from "./ui.js";
 import { useContext } from "./app.js";
+import { localDay } from "./engine_v2.js";
 
 const TABS = [{ id: "reports", label: "Reports" }, { id: "records", label: "Inspection history" }, { id: "training", label: "Training logs" },
   { id: "audit", label: "Audit trail" }, { id: "applog", label: "Application log" }, { id: "health", label: "Health" }, { id: "backup", label: "Backups" }];
@@ -15,7 +16,7 @@ const stale = (seq) => seq !== SEQ;                          // the product / ta
 const prodName = (pid) => PRODS.find((p) => p.id === pid)?.name || pid;
 const varName = (pid, vid) => PRODS.find((p) => p.id === pid)?.variants.find((v) => v.id === vid)?.name || vid;
 const scopeText = () => (CTX.product_id ? `${prodName(CTX.product_id)}${CTX.variant_id ? " — " + varName(CTX.product_id, CTX.variant_id) : ""}` : "all products");
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localDay;
 
 async function init() {
   const h = readHash();
@@ -66,35 +67,60 @@ async function open(folder, name) {
 }
 
 // ------------------------------------------------------------------ inspection history
+const HF = { range: "today", from: "", to: "", result: "" };
+const shiftDay = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const RANGES = { today: ["Today", () => [today(), today()]], yesterday: ["Yesterday", () => [shiftDay(-1), shiftDay(-1)]],
+  week: ["Last 7 days", () => [shiftDay(-6), today()]], month: ["Last 30 days", () => [shiftDay(-29), today()]], all: ["All history", () => ["", ""]] };
+
+function packetChips(x, names) {
+  return names.filter((k) => k in x.expected).map((k) => {
+    const n = x.packets[k] ?? 0, q = x.expected[k], opt = x.optional.includes(k);
+    const cls = !n && opt ? "opt" : n > q ? "over" : n < q && !opt ? "bad" : "ok";
+    const tip = !n && opt ? "optional, not added" : `${n} of ${q}`;
+    return `<span class="hist-pk ${cls}" title="${esc(k)}: ${tip}">${esc(k)}</span>`;
+  }).join("");
+}
+
 async function records(body) {
-  let days = [];
-  try { days = await api.get("/api/records/days"); } catch { /* shown below */ }
-  const today = new Date().toISOString().slice(0, 10);
-  if (!days.includes(today)) days.unshift(today);
   const seq = SEQ;
-  body.innerHTML = `<div class="card-b stack"><div class="row filters"><label class="field"><span>Day</span><select id="day">${days.map((d) => `<option>${d}</option>`).join("")}</select></label>
-    <label class="field"><span>Result</span><select id="res"><option value="">All results</option><option>PASS</option><option>FAIL</option><option>UNCERTAIN</option></select></label>
-    <span class="small muted" id="rec-scope"></span><span class="grow"></span><div class="row" id="exports"></div></div><div id="rec">${loadingBox().__raw}</div></div>`;
+  const stat = (v, l, cls = "") => `<div class="op-stat ${cls}"><b>${v}</b><span>${l}</span></div>`;
+  body.innerHTML = `<div class="card-b stack"><div class="row filters hist-filters">
+      <div class="hist-ranges" role="group" aria-label="Period">${Object.entries(RANGES).map(([id, [l]]) => `<button class="btn btn-sm" data-range="${id}">${l}</button>`).join("")}</div>
+      <label class="field"><span>From</span><input type="date" id="h-from" max="${today()}"></label>
+      <label class="field"><span>To</span><input type="date" id="h-to" max="${today()}"></label>
+      <label class="field"><span>Result</span><select id="h-res"><option value="">All results</option><option value="PASS">Pass</option><option value="FAIL">Fail</option><option value="OTHER">Other</option></select></label>
+      <span class="grow"></span><div class="row" id="h-exports"></div></div>
+    <div class="op-today hist-stats" id="h-stats"></div><div class="small muted" id="h-scope"></div><div id="h-rows">${loadingBox().__raw}</div></div>`;
   const load = async () => {
-    const d = $("#day").value, res = $("#res").value;
-    mount("#exports", ["inspection_records.csv", "inspection_log.csv", "track_log.csv"].map((f) => `<a class="btn btn-sm" href="/api/records/export?day=${d}&file=${f}" download>${icon("download").__raw} ${f}</a>`).join(""));
+    body.querySelectorAll("[data-range]").forEach((b) => b.classList.toggle("btn-primary", b.dataset.range === HF.range));
+    const q = new URLSearchParams();
+    if (HF.from) q.set("from", HF.from);
+    if (HF.to) q.set("to", HF.to);
+    if (HF.result) q.set("result", HF.result);
+    if (CTX.product_id) { q.set("product_id", CTX.product_id); if (CTX.variant_id) q.set("variant_id", CTX.variant_id); }
+    $("#h-from").value = HF.from; $("#h-to").value = HF.to; $("#h-res").value = HF.result;
     try {
-      const r = await api.get(`/api/records?day=${d}&limit=5000`);
+      const r = await api.get(`/api/history?${q}`);
       if (stale(seq)) return;
-      // records store the product / variant NAMES they were inspected under
-      const pn = CTX.product_id ? prodName(CTX.product_id) : null, vn = CTX.variant_id ? varName(CTX.product_id, CTX.variant_id) : null;
-      const rows = r.rows.filter((x) => (!pn || x.Product === pn) && (!vn || x.Variant === vn) && (!res || x.Result === res));
-      $("#rec-scope").textContent = `${rows.length} of ${r.rows.length} inspection(s) on ${d} · ${scopeText()}`;
-      mount("#rec", table([{ label: "Time", render: (x) => x.Timestamp }, { label: "Mode", render: (x) => x.Mode }, { label: "Product / variant", render: (x) => `${x.Product} / ${x.Variant}` },
-        { label: "Recipe", render: (x) => `r${x["Recipe Revision"]}` }, { label: "Model", render: (x) => `v${x["Model Version"]}` },
-        { label: "Specialist", render: (x) => (x["Specialist MD5"] || "-").slice(0, 10) }, { label: "Source", render: (x) => x.Source },
-        { label: "Result", render: (x) => badge(x.Result) }, { label: "Missing", render: (x) => x.Missing }, { label: "Duplicates", render: (x) => x.Duplicates },
-        { label: "Uncertain", render: (x) => x.Uncertain || "-" }, { label: "Reasons", render: (x) => x.Reasons }], rows,
-      { empty: `No inspection of ${scopeText()} recorded on this day${res ? ` with result ${res}` : ""}.` }).__raw);
-    } catch (e) { mount("#rec", errorBox(e).__raw); }
+      const s = r.summary;
+      mount("#h-stats", stat(s.cycles, "Inspections") + stat(s.pass, "Passed", s.pass ? "ok" : "") + stat(s.fail, "Failed", s.fail ? "bad" : "")
+        + stat(s.pass_rate != null ? `${(s.pass_rate * 100).toFixed(1)}%` : "—", "Pass rate") + stat(s.mean_duration_s != null ? `${s.mean_duration_s.toFixed(1)} s` : "—", "Avg. cycle"));
+      mount("#h-exports", r.total ? `<a class="btn btn-sm btn-primary" id="h-xlsx" href="/api/history/export?format=xlsx&${q}" download>${icon("download").__raw} Excel report</a><a class="btn btn-sm" id="h-csv" href="/api/history/export?format=csv&${q}" download>${icon("download").__raw} CSV</a>`
+        : '<button class="btn btn-sm" disabled>Excel report</button><button class="btn btn-sm" disabled>CSV</button>');
+      $("#h-scope").textContent = `${scopeText()}${s.other ? ` · ${s.other} with another result (uncertain or trial)` : ""}${r.total > r.rows.length ? ` · newest ${r.rows.length} of ${r.total} shown here, all ${r.total} are in the downloads` : ""}`;
+      mount("#h-rows", table([{ label: "Date", render: (x) => raw(`<span class="hist-nowrap">${esc(new Date(`${x.date}T12:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }))}</span>`) }, { label: "Time", render: (x) => x.time }, { label: "Product", render: (x) => `${x.product} / ${x.variant}` },
+        { label: "Result", render: (x) => badge(x.result) }, { label: "Packets", render: (x) => raw(`<span class="hist-pks">${packetChips(x, r.packets)}</span>`) },
+        { label: "Failure reason", render: (x) => x.reason || "—" }, { label: "Cycle (s)", render: (x) => (x.duration_s != null ? x.duration_s.toFixed(1) : "—") },
+        { label: "Cycle ID", render: (x) => raw(`<span class="small muted hist-nowrap">${esc(x.cycle_id || "—")}</span>`) }], r.rows,
+      { empty: `No inspection of ${scopeText()} in this period.` }).__raw);
+    } catch (e) { mount("#h-rows", errorBox(e).__raw); mount("#h-exports", ""); }
   };
-  $("#day").onchange = load; $("#res").onchange = load;
-  load();
+  const setRange = (id) => { HF.range = id; [HF.from, HF.to] = RANGES[id][1](); load(); };
+  body.querySelectorAll("[data-range]").forEach((b) => b.onclick = () => setRange(b.dataset.range));
+  const custom = () => { HF.range = "custom"; HF.from = $("#h-from").value; HF.to = $("#h-to").value; load(); };
+  $("#h-from").onchange = custom; $("#h-to").onchange = custom;
+  $("#h-res").onchange = () => { HF.result = $("#h-res").value; load(); };
+  if (HF.range === "custom") load(); else setRange(HF.range);
 }
 
 // ------------------------------------------------------------------ training logs

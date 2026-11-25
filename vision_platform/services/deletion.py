@@ -188,7 +188,7 @@ class DeletionService:
         import shutil
 
         def sha1(f):
-            h = hashlib.sha1()
+            h = hashlib.sha1(usedforsecurity=False)
             with open(f, "rb") as fh:
                 for chunk in iter(lambda: fh.read(1 << 20), b""):
                     h.update(chunk)

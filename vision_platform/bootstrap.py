@@ -121,12 +121,12 @@ def poc2_training_sha1(platform):
     ds = poc2_dataset_dir(platform)
     if ds is None:
         return None
-    return [hashlib.sha1(f.read_bytes()).hexdigest() for f in sorted((ds / "images" / "train").iterdir())]
+    return [hashlib.sha1(f.read_bytes(), usedforsecurity=False).hexdigest() for f in sorted((ds / "images" / "train").iterdir())]
 
 
 def poc2_model_md5(platform):
     src = platform.cfg.engine_root / POC2_MODEL
-    return hashlib.md5(src.read_bytes()).hexdigest() if src.exists() else None
+    return hashlib.md5(src.read_bytes(), usedforsecurity=False).hexdigest() if src.exists() else None
 
 
 def link_poc2_training_images(platform):
@@ -151,7 +151,7 @@ def import_model(platform):
     src = platform.cfg.engine_root / POC2_MODEL
     if not src.exists():
         raise FileNotFoundError(f"POC2 model not found: {src}")
-    md5 = hashlib.md5(src.read_bytes()).hexdigest()
+    md5 = hashlib.md5(src.read_bytes(), usedforsecurity=False).hexdigest()
     for m in platform.models.list_models():
         if m["md5"] == md5:
             return m                                             # already imported
@@ -161,7 +161,7 @@ def import_model(platform):
     ds = poc2_dataset_dir(platform)
     if ds is not None:
         for f in sorted((ds / "images" / "train").iterdir()):
-            sha.append(hashlib.sha1(f.read_bytes()).hexdigest())
+            sha.append(hashlib.sha1(f.read_bytes(), usedforsecurity=False).hexdigest())
     metrics = {"source": "POC2 models/yolo_v2/training_summary.json", **{k: summ.get(k) for k in (
         "train_images", "val_images", "epochs_trained", "best_epoch", "best_pt_revalidated")}}
     return platform.models.register(

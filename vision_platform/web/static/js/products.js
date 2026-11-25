@@ -780,9 +780,9 @@ async function loadSetup(prod, v) {
           ${R.problems.length ? raw(alertBox("err", raw(`<ul>${R.problems.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`)).__raw) : ""}</div>
       </div>
       <div><div class="section-title">Inspection rules</div>
-        ${R.packets.length ? raw(table([{ label: "Packet", render: (p) => raw(`<b>${esc(p.slot)}</b> ${esc(p.name)}`) }, { label: "Rule", render: () => "required" },
+        ${R.packets.length ? raw(table([{ label: "Packet", render: (p) => raw(`<b>${esc(p.slot)}</b> ${esc(p.name)}`) }, { label: "Rule", render: (p) => (p.optional ? "optional" : "required") },
           { label: "During the inspection", render: (p) => (p.hidden_after_placement ? "placed, then covered (counted once its placement is confirmed)" : "stays visible") }], R.packets).__raw) : ""}
-        <div class="small muted mt-s">Every listed packet is required (optional packets are not supported by the inspection engines). Packets not in the list: <b>${rules.fail_on_unexpected ? "FAIL" : "reported only"}</b>. Placement is changed per packet type (tab “Packet types &amp; appearance”).</div></div>
+        <div class="small muted mt-s">A required packet must be there. An optional packet may be absent; if it is there, it is still checked. Packets not in the list: <b>${rules.fail_on_unexpected ? "FAIL" : "reported only"}</b>. Placement is changed per packet type (tab “Packet types &amp; appearance”).</div></div>
       <div><div class="section-title">Model assignment</div>
         <div>${raw(use)} · recipe ${a?.revision ? `r${a.revision.revision} (${a.revision.status.replaceAll("_", " ")})` : "—"}</div>
         <div class="small muted">${asg ? `Assigned to this product by ${asg.assigned_by || "?"} ${fmtTime(asg.assigned_at)} — “${asg.reason}”` : R.ready ? "Production default: the deployed model with the ACTIVE recipe." : "Nothing assigned and no production default available."}${R.demonstration ? " · runs as DEMONSTRATION (results marked)" : ""}</div>

@@ -79,7 +79,7 @@ def per_image_counts(train_ids, target, cap, seed):
     if n == 0 or target <= 0 or cap <= 0:
         return {i: 0 for i in train_ids}
     base, extra = divmod(int(target), n)
-    rank = sorted(train_ids, key=lambda i: hashlib.md5(f"{seed}:{i}".encode()).hexdigest())
+    rank = sorted(train_ids, key=lambda i: hashlib.md5(f"{seed}:{i}".encode(), usedforsecurity=False).hexdigest())
     return {i: min(int(cap), base + (1 if r < extra else 0)) for r, i in enumerate(rank)}
 
 
@@ -410,11 +410,11 @@ class AugmentService:
         if s.get("class_weights"):                            # only when used: older set ids stay unchanged
             key["w"] = {c: float(x) for c, x in sorted(s["class_weights"].items())}
         if s.get("exclude_sources"):
-            key["x"] = hashlib.sha1(",".join(sorted(s["exclude_sources"])).encode()).hexdigest()
+            key["x"] = hashlib.sha1(",".join(sorted(s["exclude_sources"])).encode(), usedforsecurity=False).hexdigest()
         if s.get("group_weights"):
             key["g"] = {k: float(x) for k, x in sorted(s["group_weights"].items())}
         key = json.dumps(key, sort_keys=True)
-        return f"aug_v{int(version['version']):04d}_{hashlib.sha1(key.encode()).hexdigest()[:10]}"
+        return f"aug_v{int(version['version']):04d}_{hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:10]}"
 
     def get_set(self, set_id):
         m = read_json(self.root / set_id / "manifest.json")
@@ -474,7 +474,7 @@ class AugmentService:
 
             def save(img_out, boxes, ops, it, n_i, k, name, extra=None):
                 ok, buf = cv2.imencode(".jpg", img_out, [cv2.IMWRITE_JPEG_QUALITY, 95])
-                sha = hashlib.sha1(buf.tobytes()).hexdigest()
+                sha = hashlib.sha1(buf.tobytes(), usedforsecurity=False).hexdigest()
                 if not ok or sha in seen:
                     dupes[0] += int(ok)
                     return False                                            # identical output: dropped
@@ -528,7 +528,7 @@ class AugmentService:
             # seeded order over all packets; each gets up to crops_per_packet crops until the crop target is
             # reached - a packet whose crops are all rejected passes its share on (the target is never raised)
             cap = int(s.get("crops_per_packet", 3))
-            order = sorted(packets, key=lambda x: hashlib.md5(f"{s['seed']}:{x[1]['id']}#{x[2]}".encode()).hexdigest())
+            order = sorted(packets, key=lambda x: hashlib.md5(f"{s['seed']}:{x[1]['id']}#{x[2]}".encode(), usedforsecurity=False).hexdigest())
             cwant, n_crops = {}, 0
             for q, (n_i, it, b) in enumerate(order):
                 if n_crops >= crop_target:
@@ -650,7 +650,7 @@ class AugmentService:
                 H, W = img.shape[:2]
                 if W <= 0 or H <= 0 or (W, H) != (o["width"], o["height"]):
                     errs.append(f"image size {W}x{H} differs from the recorded {o['width']}x{o['height']}")
-                sha = hashlib.sha1(data).hexdigest()
+                sha = hashlib.sha1(data, usedforsecurity=False).hexdigest()
                 if sha != o["sha1"]:
                     errs.append("image file changed after generation")
                 if sha in seen:
@@ -932,7 +932,7 @@ class AugmentService:
         p = PRESETS[s["preset"]] | {"hflip": s["hflip"]}
         imgs = [m for m in self.datasets.scope_images((pid, vid), owned_only=True)
                 if m["split"] == "train" and self.datasets.status_of(m["id"]) in ("annotated", "negative")]
-        imgs = sorted(imgs, key=lambda m: hashlib.md5(f"{s['seed']}:{m['id']}".encode()).hexdigest())[:int(n_sources)]
+        imgs = sorted(imgs, key=lambda m: hashlib.md5(f"{s['seed']}:{m['id']}".encode(), usedforsecurity=False).hexdigest())[:int(n_sources)]
         enc = lambda im: "data:image/jpeg;base64," + base64.b64encode(              # noqa: E731
             cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()).decode()
         out = []
@@ -974,7 +974,7 @@ def content_key(v, settings, overrides, architecture=None):
            "overrides": {k: overrides.get(k) for k in sorted(overrides or {})}}
     if architecture and architecture != "yolov8n":
         key["architecture"] = architecture
-    return hashlib.sha1(json.dumps(key, sort_keys=True, default=str).encode()).hexdigest()
+    return hashlib.sha1(json.dumps(key, sort_keys=True, default=str).encode(), usedforsecurity=False).hexdigest()
 
 
 class AugmentTrainRuns:

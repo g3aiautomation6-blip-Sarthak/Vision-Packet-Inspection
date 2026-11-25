@@ -716,7 +716,8 @@ def test_a_second_launcher_does_not_start_a_second_server(monkeypatch):
     monkeypatch.setattr(run_web, "already_running", lambda port, host="127.0.0.1": True)
     started = []
     monkeypatch.setattr(run_web, "make_server", lambda *a, **k: started.append(a))
-    assert run_web.main(["--no-browser"]) == 0 and not started
+    from vision_platform.exit_codes import ALREADY_RUNNING      # nothing was started: never 0 (VAPT checkpoint 5)
+    assert run_web.main(["--no-browser"]) == ALREADY_RUNNING and not started
 
 
 def test_a_qualified_run_on_the_same_data_is_reused_even_when_created_in_the_same_second(platform):

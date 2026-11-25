@@ -6,7 +6,7 @@
 // which returns it annotated by the real inspection engine; a test video is read by the backend and sent here.
 // Verdicts / cycle state come from /api/live/state (polling), independent of the video.
 import { api, uploadFiles, waitTask } from "./api.js";
-import { renderEngineV2 } from "./engine_v2.js";
+import { consoleKey, consoleModel, engineOf, loadToday, renderConsole, renderStrip, renderTiles, renderTracks, updateElapsed } from "./engine_v2.js";
 import { setContext, getContext, setPageStatus } from "./app.js";
 import {
   $, alertBox, badge, dropzone, errorBox, esc, html, icon, loadingBox, mount, progressBar, raw, readHash, setBusy, table, toast, toastError,
@@ -16,6 +16,10 @@ const CAM = { STOPPED: "Stopped", CONNECTING: "Connecting", READY: "Camera Ready
 let VARIANTS = [], CTX = { product_id: "", variant_id: "" }, RES = null, LIVE = null;
 let SOURCE = "camera", camState = CAM.STOPPED, camError = "", cameras = [], cameraId = "", videoChoice = null;
 let pc = null, localStream = null, poll = null, starting = false, armed = false, lastCycleShown = null;
+// Transport of the live video: "webrtc" (browser camera <-> backend, needs a network adapter with an IP) or "local"
+// (the backend opens the USB camera / test video and this page shows its annotated frames as an MJPEG image from
+// 127.0.0.1 - works with the LAN cable unplugged). TR = /api/live/transport (live.transport: auto | webrtc | local).
+let TR = null, TRANSPORT = null, localSeq = -1, localSeqAt = 0;
 let REVIEW = null, reviewCycle = null;                 // the finished cycle under review (detections + decisions)
 // CANDIDATE TEST (technical, opened from Model Registry): an explicitly chosen candidate model on live frames - test
 // output only, recorded apart from production records; production configuration and deployment are untouched.
@@ -41,8 +45,7 @@ async function init() {
   listCameras();
   navigator.mediaDevices?.addEventListener?.("devicechange", listCameras);
   clearInterval(poll);
-  poll = setInterval(pollState, 500);
-  loadRecords();
+  poll = setInterval(pollState, 200);
 }
 
 // ==================================================================== 1 · product
@@ -86,6 +89,12 @@ async function selectVariant(c, userChange) {
   renderSource();
   renderRun();
   renderAdvanced();
+  if (usesV2()) { renderTiles(RES.packets, LIVE); renderStrip(LIVE); renderTracks(LIVE); refreshToday(); } else {
+    const tiles = $("#v2-tiles"); if (tiles) tiles.hidden = true;
+    const card = $("#v2-card"); if (card) card.hidden = true;
+    mount("#op-today", ""); mount("#op-exports", "");
+    loadRecords();
+  }
 }
 
 function renderConfig() {
@@ -94,16 +103,51 @@ function renderConfig() {
   const md = RES.advanced?.model, src = RES.advanced?.source;
   const deployed = !RES.candidate && md?.id && (src === "assigned" || src === "production");
   const st = RES.ready ? [deployed || !RES.demonstration ? "ok" : "warn", deployed ? "Ready to inspect" : RES.message] : ["err", RES.message];
-  const running = RES.candidate ? "" : md?.id ? `${md.name} v${md.version} · ${src === "assigned" ? "deployed for this product" : src === "production" ? "deployed (trained for this product)" : "not deployed"}`
+  const running = RES.candidate ? "" : md?.id ? `${md.name} v${md.version}${src === "assigned" || src === "production" ? "" : " · not deployed"}`
     : RES.advanced?.engine === "poc2" ? "proven POC2 pipeline · deployed for this product" : "No deployed model available for this product";
-  setPageStatus(`${RES.product?.name || ""}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + RES.variant.name : ""} · ${RES.candidate ? "candidate test" : running} · ${camState}`,
+  if (RES.engine_v2) setPageStatus("");
+  else setPageStatus(`${RES.product?.name || ""}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + RES.variant.name : ""} · ${RES.candidate ? "candidate test" : running} · ${camState}`,
     RES.ready ? "ok" : "err");
   mount("#op-config", html`<div class="op-status ${st[0]}" id="op-config-status">${icon(st[0] === "err" ? "x" : st[0] === "ok" ? "check" : "warn")}<span>${st[1]}</span></div>
-    ${RES.candidate ? "" : raw(`<div class="small mt-s" id="op-model"><b>${esc(RES.product?.name || "")}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + esc(RES.variant.name) : ""}</b> · Model: ${esc(running)}</div>`)}
-    ${RES.candidate ? raw(`<div class="small muted mt-s">Pipeline: ${esc(RES.verification || "YOLO only")}. Every cycle and the frame predictions are recorded as candidate-test output (separate from production records).</div>`) : ""}`);
+    ${RES.candidate || RES.engine_v2 ? "" : raw(`<div class="small mt-s" id="op-model"><b>${esc(RES.product?.name || "")}${RES.variant?.name && RES.variant.name !== "Standard" ? " — " + esc(RES.variant.name) : ""}</b> · Model: ${esc(running)}</div>`)}
+    ${RES.candidate ? raw(`<div class="small muted mt-s">Pipeline: ${esc(RES.verification || "YOLO only")}. Every cycle and the frame predictions are recorded as candidate-test output (separate from production records).</div>`) : ""}
+    <div id="op-profile" class="mt-s"></div>`);
+  if (!RES.candidate) renderProfiles();
+}
+
+// detection profile dropdown (platform_config.yaml inspection_engine.profiles): detector + P1/P2/P3 classifier pair
+let PROFILES = null;
+async function renderProfiles() {
+  const c = CTX;
+  try { PROFILES = await api.get(`/api/inspection/profiles?product_id=${encodeURIComponent(c.product_id)}&variant_id=${encodeURIComponent(c.variant_id)}`); }
+  catch { PROFILES = null; }
+  if (c !== CTX) return;
+  const host = $("#op-profile");
+  if (!host) return;
+  if (!PROFILES?.profiles?.length) { mount("#op-profile", ""); return; }
+  const busy = camState !== CAM.STOPPED && camState !== CAM.ERROR;
+  mount("#op-profile", html`<label class="field"><span>Model + classifier</span><select id="op-profile-sel" ${busy ? "disabled" : ""}>
+      ${raw((PROFILES.active ? "" : `<option value="" selected>— choose —</option>`) + PROFILES.profiles.map((x) => `<option value="${esc(x.id)}" ${x.id === PROFILES.active ? "selected" : ""} ${x.model.missing ? "disabled" : ""}>${esc(x.label)}${x.model.missing ? " (model missing)" : ""}</option>`).join(""))}</select></label>
+    <div class="small muted" id="op-profile-msg">${busy ? "Stop the camera to switch." : ""}</div>`);
+  $("#op-profile-sel").onchange = async (ev) => {
+    const id = ev.target.value;
+    if (!id) return;
+    ev.target.disabled = true;
+    mount("#op-profile-msg", "Switching… (loads on next Start)");
+    try {
+      await api.post("/api/inspection/profiles/select", { product_id: c.product_id, variant_id: c.variant_id, profile_id: id });
+      LIVE = { open: false };
+      await selectVariant(c, false);
+    } catch (e) {
+      mount("#op-profile-msg", html`<span class="err">${e.message || e}</span>`);
+      ev.target.disabled = false;
+    }
+  };
 }
 
 const canRun = () => !!RES?.ready;
+const usesV2 = () => !!(RES?.engine_v2 || engineOf(LIVE));
+let consoleK = "", lastCycleId = null, slowSince = null;
 const isCollecting = (s) => s === "COLLECTING" || s === "CYCLE_IN_PROGRESS";     // legacy engine | engine v2
 
 // ==================================================================== 2 · input (camera / test video)
@@ -148,7 +192,32 @@ async function listCameras() {
 }
 
 // ==================================================================== 3 · inspect
+function renderRunV2() {
+  const camLive = camState === CAM.READY || camState === CAM.INSPECTING;
+  const m = consoleModel(LIVE, { camLive, connecting: camState === CAM.CONNECTING, canRun: canRun(), needVideo: SOURCE === "video" && !videoChoice });
+  consoleK = consoleKey(m);
+  renderConsole(m);
+  renderTiles(RES?.packets, LIVE);
+  if (camState === CAM.ERROR && camError) mount("#op-msg", alertBox("err", camError).__raw);
+  $("#op-start")?.addEventListener("click", start);
+  $("#op-stop")?.addEventListener("click", () => stopAll("stopped by operator"));
+  $("#op-next")?.addEventListener("click", nextInspection);
+  $("#op-finish")?.addEventListener("click", finishNow);
+  $("#op-box")?.addEventListener("click", boxRemoved);
+}
+
+async function boxRemoved(ev) {
+  setBusy(ev.target, true);
+  try { await api.post("/api/engine/confirm-box-cleared"); await pollState(); }
+  catch (e) { toastError(e); setBusy(ev.target, false); }
+}
+
+function refreshToday() {
+  if (usesV2()) loadToday(CTX).catch((e) => mount("#records", errorBox(e).__raw));
+}
+
 function renderRun() {
+  if (usesV2()) { renderRunV2(); return; }
   const live = camState === CAM.READY || camState === CAM.INSPECTING;
   const cyc = LIVE?.open ? LIVE.cycle : null;
   const done = cyc && ["PASS", "FAIL"].includes(cyc.state);
@@ -203,10 +272,121 @@ async function start() {
   showStage("video-wait", "Connecting…");
   try {
     await ensureSession();
-    if (SOURCE === "camera") await connectCamera(); else await connectVideo();
+    if (engineOf(LIVE)?.cycle?.status === "CYCLE_COMPLETED") {   // "Start next": no frames yet, the operator confirms the box
+      await api.post("/api/engine/confirm-box-cleared");
+      LIVE = await api.post("/api/live/next");
+    }
+    TR = await api.get("/api/live/transport").catch(() => null);
+    TRANSPORT = TR?.use === "local" ? "local" : "webrtc";
+    if (TRANSPORT === "local") await connectLocal(TR?.webrtc?.possible === false ? "no network" : "");
+    else {
+      try { if (SOURCE === "camera") await connectCamera(); else await connectVideo(); }
+      catch (e) {
+        if (!canFallBack() || isCameraProblem(e)) throw e;
+        await fallBackLocal(e.message || String(e));
+      }
+    }
   } catch (e) {
     await stopAll("start failed", e.message || String(e));
   } finally { starting = false; }
+}
+
+// ---- local mode (no WebRTC, no network needed)
+const canFallBack = () => TRANSPORT === "webrtc" && (TR?.configured || "auto") === "auto";
+const isCameraProblem = (e) => /permission|No camera found|Camera is busy|cannot open cameras/i.test(e?.message || "");
+
+// Local mode with the BROWSER camera: the browser keeps the camera (company endpoint protection - Kaspersky webcam
+// control - lets the browser use it but gives python.exe only black frames) and posts JPEG frames to 127.0.0.1;
+// the annotated result comes back as the MJPEG image. One frame in flight at a time: never a growing backlog.
+let frameLoop = null;
+function startFrameLoop(track) {
+  const v = document.createElement("video");               // off-screen player of the camera stream
+  v.muted = true; v.playsInline = true; v.srcObject = new MediaStream([track]);
+  v.play().catch(() => {});
+  const canvas = document.createElement("canvas");
+  const loop = { stopped: false, sent: 0, v };
+  const MIN_GAP_MS = 50;                                   // at most ~20 frames/s: the AI takes the newest anyway
+  const send = async () => {
+    if (loop.stopped) return;
+    const t0 = performance.now();
+    if (v.videoWidth > 0) {
+      canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+      canvas.getContext("2d").drawImage(v, 0, 0);
+      const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.9));
+      if (blob && !loop.stopped) {
+        try {
+          const r = await fetch("/api/live/frame", { method: "POST", body: blob,
+            headers: { "Content-Type": "image/jpeg", "X-VP-Request": "1" } });
+          if (r.status === 409) { stopAll("session closed", "The inspection engine was closed. Press Reconnect."); return; }
+          loop.sent += 1;
+        } catch { /* the next frame retries */ }
+      }
+    }
+    if (!loop.stopped) setTimeout(send, Math.max(0, MIN_GAP_MS - (performance.now() - t0)));
+  };
+  send();
+  return loop;
+}
+function stopFrameLoop() {
+  if (!frameLoop) return;
+  frameLoop.stopped = true;
+  frameLoop.v.srcObject = null;
+  frameLoop = null;
+}
+
+async function connectLocal(why = "", cameraIndex = null) {
+  TRANSPORT = "local";
+  const seq0 = LIVE?.frame_seq ?? 0;
+  const browserCam = SOURCE === "camera" && cameraIndex === null;
+  if (browserCam) {
+    const track = await openBrowserCamera();
+    LIVE = await api.post("/api/live/browser-camera/start");
+    frameLoop = startFrameLoop(track);
+  } else if (SOURCE === "camera") {                       // Advanced -> backend camera (OpenCV): explicit only
+    LIVE = await api.post("/api/live/source", { type: "camera", camera_index: cameraIndex });
+  } else {
+    await arm(false);                                     // armed BEFORE the first video frame: nothing is missed
+    const v = videoChoice;
+    LIVE = await api.post("/api/live/source", v.type === "recorded" ? { type: "recorded", video_id: v.id } : { type: "upload", upload_id: v.upload_id });
+  }
+  const img = $("#stage-img");
+  img.alt = "live inspection video";
+  img.src = `/api/live/stream?ts=${Date.now()}`;          // annotated frames from 127.0.0.1 (MJPEG)
+  localSeq = LIVE?.frame_seq ?? seq0; localSeqAt = performance.now();
+  $("#stage-info").textContent = `Local video mode${why ? ` (${why})` : ""} — ${browserCam ? "the browser camera's frames go to the station on this PC" : `the station reads the ${SOURCE === "camera" ? "camera" : "video"} itself`}; no network needed.`;
+  waitFirstLocalFrame(seq0);
+}
+
+function waitFirstLocalFrame(seq0) {
+  const t0 = Date.now();
+  const tick = async () => {
+    if (camState !== CAM.CONNECTING || TRANSPORT !== "local") return;
+    if ((LIVE?.frame_seq ?? 0) > seq0) {
+      showStage("image");
+      if (armed) setCam(CAM.INSPECTING);
+      else { setCam(CAM.READY); await arm(); }
+      return;
+    }
+    if (Date.now() - t0 > 15000) {
+      const why = LIVE?.last_error || LIVE?.events?.[LIVE.events.length - 1]?.message || "";
+      stopAll("no video", `No picture arrived within 15 s${why ? ` (${why})` : ""}. Check that the camera is connected and not used by another program, then press Reconnect.`);
+      return;
+    }
+    setTimeout(tick, 150);
+  };
+  tick();
+}
+
+// WebRTC could not connect (no usable network address): continue in local mode with the same camera / video
+async function fallBackLocal(reason) {
+  if (pc) { try { pc.close(); } catch { /* closed */ } pc = null; }
+  $("#video").srcObject = null;                            // the camera itself stays open: local mode reuses it
+  await api.post("/api/rtc/close", { reason: "falling back to local video mode" }).catch(() => {});
+  if (LIVE?.open && LIVE.source_running) await api.post("/api/live/stop-source").catch(() => {});
+  setCam(CAM.CONNECTING);
+  showStage("video-wait", "Connecting (local video mode)…");
+  try { await connectLocal(`WebRTC unavailable: ${reason}`); }
+  catch (e) { await stopAll("local mode failed", e.message || String(e)); }
 }
 
 // same cases and wording as the POC2 station (try-packet/apps/flask_webrtc/static/app.js)
@@ -226,7 +406,8 @@ function cameraErrorText(err) {
   }
 }
 
-async function connectCamera() {
+async function openBrowserCamera() {
+  if (localStream) return localStream.getVideoTracks()[0];
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser cannot open cameras on this page (use Edge or Chrome at http://127.0.0.1).");
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: false,
@@ -235,6 +416,11 @@ async function connectCamera() {
   listCameras();                                          // labels are visible once access is granted
   const track = localStream.getVideoTracks()[0];
   track.onended = () => stopAll("camera disconnected", "The camera stopped (unplugged or taken by another program). Reconnect it and press Reconnect.");
+  return track;
+}
+
+async function connectCamera() {
+  const track = await openBrowserCamera();
   pc = new RTCPeerConnection({ iceServers: [] });
   const sender = addCameraTrack(pc, track);
   await negotiate("camera");
@@ -278,7 +464,9 @@ async function negotiate(kind, takeover = false) {
   };
   conn.onconnectionstatechange = () => {
     if (pc !== conn) return;
-    if (conn.connectionState === "failed") stopAll("connection failed", "The video connection to the inspection station failed. Press Reconnect.");
+    if (conn.connectionState !== "failed") return;
+    if (canFallBack()) fallBackLocal("the WebRTC connection failed");
+    else stopAll("connection failed", "The video connection to the inspection station failed. Press Reconnect.");
   };
   await conn.setLocalDescription(await conn.createOffer());
   await waitIce(conn);
@@ -326,7 +514,12 @@ function waitFirstFrame() {
       else { setCam(CAM.READY); await arm(); }
       return;
     }
-    if (Date.now() - t0 > 20000) { stopAll("no video", "No picture arrived within 20 s. Check the camera / video and press Reconnect."); return; }
+    if (Date.now() - t0 > 20000) {
+      // never connected = no usable network path: local mode; connected but no picture = a camera problem (stop)
+      if (canFallBack() && pc && pc.connectionState !== "connected") { fallBackLocal("WebRTC could not connect within 20 s"); return; }
+      stopAll("no video", "No picture arrived within 20 s. Check the camera / video and press Reconnect.");
+      return;
+    }
     setTimeout(tick, 150);
   };
   tick();
@@ -334,17 +527,29 @@ function waitFirstFrame() {
 
 async function arm(show = true) {
   try {
-    if (LIVE?.cycle && ["PASS", "FAIL"].includes(LIVE.cycle.state)) await api.post("/api/live/next");
+    const v2Done = engineOf(LIVE)?.cycle?.status === "CYCLE_COMPLETED";
+    if (v2Done) await api.post("/api/engine/confirm-box-cleared").catch(() => {});   // no frames yet: the operator's Start confirms
+    if (v2Done || (LIVE?.cycle && ["PASS", "FAIL"].includes(LIVE.cycle.state))) await api.post("/api/live/next");
     LIVE = await api.post("/api/live/start");
     armed = true; lastCycleShown = null;
     if (show) setCam(CAM.INSPECTING);
-  } catch (e) { mount("#op-msg", alertBox("err", e.message).__raw); }
+  } catch (e) {
+    if (usesV2() && engineOf(LIVE)?.cycle?.status === "CYCLE_COMPLETED") {          // the finished box is still in view: show its step
+      armed = true;
+      if (show) setCam(CAM.INSPECTING);
+    } else mount("#op-msg", alertBox("err", e.message).__raw);
+  }
 }
 
 async function nextInspection(ev) {
   setBusy(ev.target, true);
   try {
     LIVE = await api.post("/api/live/next");
+    if (usesV2() && SOURCE === "video" && !LIVE.source_running) {   // the test video has ended: play it again
+      await stopAll("next cycle");
+      await start();
+      return;
+    }
     showVerdict(null);
     clearReview();
     renderPackets();                                      // the new cycle starts from Waiting / 0 confirmed
@@ -355,19 +560,23 @@ async function nextInspection(ev) {
 
 async function finishNow(ev) {
   setBusy(ev.target, true);
-  try { LIVE = await api.post("/api/live/finish"); showCycle(); }
+  try { LIVE = await api.post("/api/live/finish"); showCycle(); if (usesV2()) await pollState(); }
   catch (e) { toastError(e); } finally { setBusy(ev.target, false); }
 }
 
 async function stopAll(reason, error = "") {
   const had = pc || localStream || camState !== CAM.STOPPED;
+  const wasLocal = TRANSPORT === "local";
+  TRANSPORT = null;
+  stopFrameLoop();
+  if (wasLocal) $("#stage-img").removeAttribute("src");    // closes the MJPEG connection
   if (pc) { try { pc.close(); } catch { /* closed */ } pc = null; }
   if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
   const vid = $("#video");
   vid.srcObject = null;                                   // never leave a frozen frame on screen
   if (had) {
     await api.post("/api/rtc/close", { reason }).catch(() => {});
-    if (LIVE?.open && LIVE.source_running) LIVE = await api.post("/api/live/stop-source").catch(() => LIVE);
+    if (wasLocal || (LIVE?.open && LIVE.source_running)) LIVE = await api.post("/api/live/stop-source").catch(() => LIVE);
   }
   armed = false;
   showStage("placeholder", error ? "Stopped — see the message on the right." : "Stopped. Press Start to inspect.");
@@ -382,9 +591,20 @@ function showStage(which, text) {
 }
 
 // ==================================================================== state polling (verdict) - separate from video
+let polling = false, lastPoll = 0;
 async function pollState() {
-  if (document.hidden) return;
-  try { LIVE = await api.get("/api/live/state"); } catch { return; }
+  if (document.hidden || polling) return;
+  if (!LIVE?.open && performance.now() - lastPoll < 500) return;   // nothing happening: no need to ask this often
+  polling = true;
+  lastPoll = performance.now();
+  try { LIVE = await api.get("/api/live/state"); } catch { return; } finally { polling = false; }
+  if (LIVE.open && LIVE.frame_seq !== localSeq) { localSeq = LIVE.frame_seq; localSeqAt = performance.now(); }
+  if (TRANSPORT === "local" && SOURCE === "camera" && !frameLoop && LIVE.open && !LIVE.source_running
+      && (camState === CAM.READY || camState === CAM.INSPECTING)) {
+    const why = LIVE.last_error || LIVE.events?.[LIVE.events.length - 1]?.message || "the camera stopped";
+    stopAll("camera stopped", `The camera stopped delivering pictures (${why}). Reconnect it and press Reconnect.`);
+    return;
+  }
   if (LIVE.open && LIVE.rtc && !LIVE.rtc.active && pc && camState !== CAM.CONNECTING) {
     const why = LIVE.rtc.last_closed?.error || LIVE.rtc.last_closed?.reason || "connection closed";
     stopAll("server closed the connection", `The video connection ended (${why}). Press Reconnect.`);
@@ -394,7 +614,23 @@ async function pollState() {
     const ev = LIVE.events[LIVE.events.length - 1];
     $("#stage-info").textContent = ev.message;
   }
-  renderEngineV2(LIVE, pollState);
+  if (usesV2()) {
+    renderTiles(RES?.packets, LIVE);
+    renderTracks(LIVE);
+    renderStrip(LIVE, (SOURCE === "camera" ? "Live camera" : (videoChoice?.name || "Test video")) + (TRANSPORT === "local" ? " · local mode" : ""));
+    updateElapsed(LIVE);
+    const m = consoleModel(LIVE, { camLive: camState === CAM.READY || camState === CAM.INSPECTING, connecting: camState === CAM.CONNECTING, canRun: canRun(), needVideo: SOURCE === "video" && !videoChoice });
+    if (consoleKey(m) !== consoleK) renderRunV2();
+    const c = engineOf(LIVE)?.cycle;
+    const finished = c?.status === "CYCLE_COMPLETED" ? c.cycle_id : null;
+    const chip = $("#cam-state");
+    if (camState === CAM.INSPECTING) chip.textContent = finished ? "Cycle finished" : CAM.INSPECTING;
+    chip.classList.toggle("op-chip-done", !!finished && camState === CAM.INSPECTING);
+    if (finished && finished !== lastCycleId) { lastCycleId = finished; refreshToday(); }
+    renderAdvLive();
+    renderLiveWarnings();
+    return;
+  }
   showCycle();
   renderPacketStates();
   renderAdvLive();
@@ -505,7 +741,10 @@ function renderLiveWarnings() {
   const box = $("#op-msg");
   if (!box || camState === CAM.ERROR) return;
   const w = [];
-  if (LIVE?.open && LIVE.resource_warning) w.push(LIVE.resource_warning);
+  if (LIVE?.open && LIVE.resource_warning) {
+    slowSince = slowSince ?? Date.now();
+    if (!usesV2() || Date.now() - slowSince > 8000) w.push(LIVE.resource_warning);
+  } else slowSince = null;
   if (LIVE?.open && LIVE.camera_warning) w.push(LIVE.camera_warning);
   if (LIVE?.open && LIVE.code_outdated) w.push("The platform software was updated on this computer after it was started. Restart the platform (close it and run run_platform.py again) — until then this page and the server may not match.");
   if (LIVE?.open && LIVE.config_changed) w.push("The product configuration was changed while this inspection was loaded. This cycle keeps the configuration it started with — finish it, then press Stop and Start to load the new one.");
@@ -524,6 +763,7 @@ function showPrevious() {
 }
 
 function showCycle() {
+  if (usesV2()) return;
   showPrevious();
   if (!LIVE?.open || !$("#verdict")) return;
   const c = LIVE.cycle, v = LIVE.verdict;
@@ -554,13 +794,14 @@ function plainReason(v) {
 // it is displayed as such and recorded as UNCERTAIN - never as PASS
 const incomplete = (v) => v && v.result === "UNCERTAIN" && (Object.keys(v.unverifiable || {}).length || (v.blocked || []).length);
 
-function showVerdict(v) {
+function showVerdict(v, stillImage = false) {
   const el = $("#verdict");
-  if (!el) return;
+  if (!el || (usesV2() && !stillImage)) return;          // engine v2: its console shows the cycle; a still image has no cycle
   el.className = `verdict op-verdict ${v?.result || ""}`;
   const label = v ? (incomplete(v) ? "INCOMPLETE" : v.result) : "—";
   el.textContent = v ? (CAND ? `TEST: ${label}` : label) : "—";
-  $("#reasons").innerHTML = plainReason(v);
+  const why = $("#reasons");                             // not in engine v2's finished-cycle console
+  if (why) why.innerHTML = plainReason(v);
 }
 
 // ==================================================================== expected packets (operator wording)
@@ -652,12 +893,13 @@ async function inspectImage(file) {
   fd.append("image", file, file.name); fd.append("product_id", CTX.product_id); fd.append("variant_id", CTX.variant_id);
   fd.append("configuration", "auto");
   if (camState !== CAM.STOPPED && camState !== CAM.ERROR) await stopAll("still image check");
+  $("#stage-img").alt = "still image result";
   showStage("placeholder", "Inspecting the image…");
   try {
     const r = await api.form("/api/inspection/image", fd);
     $("#stage-img").src = r.annotated_jpeg; showStage("image");
     $("#stage-info").textContent = `Still image ${file.name} · ${r.detections.length} detections · ${r.inference_ms} ms${r.demonstration ? " · demonstration" : ""}`;
-    armed = false; showVerdict(r);
+    armed = false; showVerdict(r, true);
     loadRecords();
   } catch (e) { showStage("placeholder", "Image check failed."); toastError(e); }
 }
@@ -667,11 +909,10 @@ async function backendCamera(ev) {
   try {
     await stopAll("backend camera");
     await ensureSession();
-    LIVE = await api.post("/api/live/source", { type: "camera", camera_index: +$("#be-cam").value });
-    pc = new RTCPeerConnection({ iceServers: [] });        // its annotated frames reach the page over WebRTC too
-    pc.addTransceiver("video", { direction: "recvonly" });
+    SOURCE = "camera";
     setCam(CAM.CONNECTING);
-    await negotiate("video");
+    showStage("video-wait", "Connecting (backend camera)…");
+    await connectLocal("backend camera", +$("#be-cam").value);   // shown as MJPEG from 127.0.0.1: no WebRTC
   } catch (e) { await stopAll("backend camera failed", e.message); }
   finally { setBusy(ev.target, false); }
 }
@@ -688,8 +929,9 @@ function onShownFrame() {
 if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) $("#video").requestVideoFrameCallback(onShownFrame);
 else { let lastT = -1; setInterval(() => { const v = $("#video"); if (v.currentTime !== lastT) { lastT = v.currentTime; shownAt = performance.now(); } }, 100); }
 setInterval(() => {
-  const live = (camState === CAM.READY || camState === CAM.INSPECTING) && !$("#video").hidden;
-  const stalled = live && SOURCE === "camera" && performance.now() - shownAt > 2500;
+  const local = TRANSPORT === "local";
+  const live = (camState === CAM.READY || camState === CAM.INSPECTING) && !(local ? $("#stage-img") : $("#video")).hidden;
+  const stalled = live && SOURCE === "camera" && performance.now() - (local ? localSeqAt : shownAt) > 2500;
   if (stalled !== noSignal) {
     noSignal = stalled;
     $("#stage-info").textContent = stalled ? "No video frames — the stream stopped updating. It resumes automatically, or press Stop then Start." : "";
@@ -700,6 +942,7 @@ window.displayedFps = () => (shown.length > 1 ? (shown.length - 1) / ((shown[sho
 
 // ==================================================================== records (operator columns)
 async function loadRecords() {
+  if (usesV2()) { refreshToday(); return; }
   try {
     const r = await api.get("/api/records?limit=15");
     mount("#records", table([{ label: "Time", render: (x) => x.Timestamp }, { label: "Product", render: (x) => `${x.Product} / ${x.Variant}` },
@@ -711,11 +954,12 @@ async function loadRecords() {
 // ==================================================================== release everything on page exit
 window.addEventListener("pagehide", () => {
   clearInterval(poll);
+  const h = { "Content-Type": "application/json", "X-VP-Request": "1" };
   if (pc || localStream) {
-    const h = { "Content-Type": "application/json", "X-VP-Request": "1" };
     fetch("/api/rtc/close", { method: "POST", keepalive: true, headers: h, body: JSON.stringify({ reason: "page closed" }) }).catch(() => {});
     if (SOURCE === "video") fetch("/api/live/stop-source", { method: "POST", keepalive: true, headers: h, body: "{}" }).catch(() => {});
   }
+  if (TRANSPORT === "local") fetch("/api/live/stop-source", { method: "POST", keepalive: true, headers: h, body: "{}" }).catch(() => {});
   if (pc) { try { pc.close(); } catch { /* closed */ } }
   if (localStream) localStream.getTracks().forEach((t) => t.stop());
 });

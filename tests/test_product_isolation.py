@@ -50,6 +50,19 @@ def _data(r):
     return r.get_json()["data"]
 
 
+def test_stats_check_each_variants_classes_once_and_still_find_foreign_boxes(two, monkeypatch):
+    p, (pa, va, _), (pb, vb, cls_b) = two
+    calls = []
+    real = p.datasets.variant_classes
+    monkeypatch.setattr(p.datasets, "variant_classes", lambda *a: calls.append(a) or real(*a))
+    s = p.datasets.stats()
+    assert s["total"] == 12 and s["invalid"] == 0
+    assert sorted(calls) == sorted([(pa, va), (pb, vb)])                  # not once per image: each call touches the disk
+    alpha = p.datasets.list_images(product_id=pa)[0]["id"]
+    p.datasets.get_annotation(alpha)["boxes"][0]["class_name"] = cls_b[0]  # another product's class on an Alpha image
+    assert p.datasets.stats()["invalid"] == 1
+
+
 # ---------------------------------------------------------------- independent sequences
 def test_each_product_has_its_own_version_sequence(two):
     p, (pa, va, _), (pb, vb, _) = two

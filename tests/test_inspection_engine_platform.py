@@ -117,12 +117,12 @@ def test_engine_api_controls_history_and_export(web, tmp_path):  # noqa: F811
         h = j(c.get("/api/engine/history"))["data"]
         assert h["summary"]["cycles"] == 1 and h["rows"][0]["Cycle Result"] == "FAIL"
         assert j(c.get(f"/api/engine/cycles/{h['rows'][0]['Cycle ID']}"))["data"]["result"] == "FAIL"
-        csv = c.get("/api/engine/export?format=csv")
+        csv = c.get("/api/history/export?format=csv")
         assert csv.status_code == 200 and "attachment" in csv.headers["Content-Disposition"]
         assert csv.data.decode("utf-8-sig").startswith("Date,Time,Cycle ID")
-        x = c.get("/api/engine/export?format=xlsx")
+        x = c.get("/api/history/export?format=xlsx")
         from openpyxl import load_workbook
-        assert load_workbook(io.BytesIO(x.data))["Cycles"].max_row == 2
+        assert load_workbook(io.BytesIO(x.data))["Inspection Log"].max_row == 2
         state = j(c.get("/api/live/state"))["data"]
         assert state["inspection_engine"] == "inspection_engine_v2" and state["engine_v2"]["running"]
     finally:

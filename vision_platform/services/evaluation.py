@@ -391,7 +391,7 @@ class EvaluationService:
         wp = self.registry.weights_path(model["id"])
         if not wp.exists():
             raise EvaluationError(f"model weights missing on disk: {wp} - restore them from a backup")
-        if hashlib.md5(wp.read_bytes()).hexdigest() != model["md5"]:
+        if hashlib.md5(wp.read_bytes(), usedforsecurity=False).hexdigest() != model["md5"]:
             raise EvaluationError(f"model weights changed on disk (md5 mismatch): {wp} - restore them from a backup")
 
     # ================================================================ scope + held-out

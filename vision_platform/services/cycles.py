@@ -40,7 +40,7 @@ class CycleError(ValueError):
 
 
 def _hash(obj):
-    return hashlib.sha1(json.dumps(obj, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    return hashlib.sha1(json.dumps(obj, sort_keys=True, default=str).encode(), usedforsecurity=False).hexdigest()[:16]
 
 
 class CycleService:

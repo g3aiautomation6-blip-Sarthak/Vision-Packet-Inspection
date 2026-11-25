@@ -33,7 +33,12 @@ DEFAULTS = {
     "evidence": {"min_heldout_instances_per_class": 10, "min_heldout_instances_high_risk": 20,
                  "high_risk_classes": [], "require_pass_case": True,
                  "require_missing_case": True, "require_duplicate_case": True, "video_ai_stride": 3},
-    "live": {"uncertain_margin": 0.15, "min_covisible_frames": 5},
+    # transport of the live video between the station's browser and the backend:
+    #   auto   - WebRTC (browser camera) when a network adapter has an IP, else / when WebRTC fails: local mode
+    #   webrtc - always WebRTC (needs an adapter with an IP address - LAN cable, Wi-Fi or a loopback adapter)
+    #   local  - never WebRTC: the backend opens the USB camera (OpenCV) and the page shows the annotated video as an
+    #            MJPEG image from 127.0.0.1 - works with no network at all
+    "live": {"uncertain_margin": 0.15, "min_covisible_frames": 5, "transport": "auto"},
     # object EXISTENCE vs class IDENTITY: the detector's confidence is the existence score; an identity specialist
     # (e.g. P2/P3) only decides WHICH class. "fused" = legacy POC2 behaviour (fused identity confidence replaces it).
     "fusion": {"existence_score": "detector", "min_existence_for_identity_lift": 0.40},
@@ -50,7 +55,7 @@ DEFAULTS = {
                                    "yolo11s": "assets/base_weights/yolo11s.pt"}, "epochs": 50,
                  "imgsz": 640, "batch": 8, "patience": 15, "cpu_threads": 0, "low_priority": True,
                  "min_free_gb": 2.0},
-    "camera": {"default_index": 0},
+    "camera": {"default_index": 0, "width": 1280, "height": 720},   # backend (OpenCV) camera: requested size
     # Augment & Train (services/augment.py): defaults; each product variant can store its own (Training page)
     # target_variants: generated variants per run (derived per image from the training originals, CPU-friendly);
     # multiplier: maximum variants of one original; default_epochs: epochs of a new Augment & Train run
@@ -120,8 +125,65 @@ class PlatformConfig(dict):
         return _resolve(value)
 
 
-def load_config(path=None, **overrides):
-    """overrides: top-level sections merged over the file, e.g. load_config(workspace="C:/tmp/ws")."""
+class ConfigError(Exception):
+    """platform_config.yaml is missing, empty or malformed. The message lists every problem found."""
+
+
+# VAPT checkpoint "verify the configuration file after installation": the file must exist, not be empty, be a YAML
+# mapping, and carry these sections with these types. A missing or empty file is never replaced by silent defaults.
+REQUIRED_SECTIONS = {"engine_root": str, "workspace": str, "inference": dict, "acceptance": dict, "training": dict,
+                     "inspection_engine": dict, "camera": dict, "live": dict}
+# (section, key) -> (type(s), lowest, highest); checked when the key is present
+TYPED_VALUES = {("inference", "imgsz"): (int, 32, 4096), ("inference", "min_conf"): ((int, float), 0, 1),
+                ("inference", "nms_iou"): ((int, float), 0, 1), ("acceptance", "iou"): ((int, float), 0, 1),
+                ("acceptance", "conf"): ((int, float), 0, 1), ("camera", "default_index"): (int, 0, 64),
+                ("inspection_engine", "reset_pin_sha256"): (str, None, None)}
+
+
+def verify_config_data(data, source="platform_config.yaml"):
+    """Problems (list of str) of an already parsed configuration; [] = valid."""
+    if data is None:
+        return [f"{source} is empty"]
+    if not isinstance(data, dict):
+        return [f"{source} must be a YAML mapping (key: value), not {type(data).__name__}"]
+    problems = []
+    for key, kind in REQUIRED_SECTIONS.items():
+        if key not in data or data[key] in (None, "", {}):
+            problems.append(f"{source}: required section '{key}' is missing or empty")
+        elif not isinstance(data[key], kind):
+            problems.append(f"{source}: '{key}' must be a {kind.__name__}, not {type(data[key]).__name__}")
+    for (section, key), (kind, lo, hi) in TYPED_VALUES.items():
+        sec = data.get(section)
+        if not isinstance(sec, dict) or key not in sec:
+            continue
+        v = sec[key]
+        if isinstance(v, bool) or not isinstance(v, kind):
+            names = "/".join(k.__name__ for k in (kind if isinstance(kind, tuple) else (kind,)))
+            problems.append(f"{source}: {section}.{key} must be {names}, not {type(v).__name__} ({v!r})")
+        elif lo is not None and not (lo <= v <= hi):
+            problems.append(f"{source}: {section}.{key} = {v} is outside {lo} .. {hi}")
+    return problems
+
+
+def verify_config_file(path=None):
+    """(data, problems) of the configuration file: problems is [] only when the file exists, is not empty and is valid."""
     p = Path(path or DEFAULT_CONFIG)
-    data = yaml.safe_load(p.read_text(encoding="utf-8-sig")) if p.exists() else {}
+    if not p.is_file():
+        return None, [f"configuration file not found: {p}"]
+    text = p.read_text(encoding="utf-8-sig")
+    if not text.strip():
+        return None, [f"configuration file is empty (0 settings): {p}"]
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        return None, [f"configuration file is not valid YAML: {p}: {e}"]
+    return data, verify_config_data(data, p.name)
+
+
+def load_config(path=None, **overrides):
+    """overrides: top-level sections merged over the file, e.g. load_config(workspace="C:/tmp/ws").
+    Raises ConfigError when the file is missing, empty or malformed (it is never silently replaced by defaults)."""
+    data, problems = verify_config_file(path)
+    if problems:
+        raise ConfigError("; ".join(problems))
     return PlatformConfig(_merge(_merge(DEFAULTS, data), overrides))

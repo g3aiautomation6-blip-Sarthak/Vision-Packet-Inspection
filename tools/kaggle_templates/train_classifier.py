@@ -257,8 +257,10 @@ def main(argv=None):
                        "note": pkg.get("experimental") or "test split of the package"}
     (out / "metrics.json").write_text(json.dumps(res, indent=1))
     model.eval().cpu()
+    import inspect                                       # torch >= 2.9 defaults to the dynamo exporter (needs onnxscript):
+    legacy = {"dynamo": False} if "dynamo" in inspect.signature(torch.onnx.export).parameters else {}   # same as the app
     torch.onnx.export(model, torch.randn(1, 3, size, size), str(out / "model.onnx"), input_names=["x"],
-                      output_names=["logits"], dynamic_axes={"x": {0: "b"}, "logits": {0: "b"}}, opset_version=17)
+                      output_names=["logits"], dynamic_axes={"x": {0: "b"}, "logits": {0: "b"}}, opset_version=17, **legacy)
     (out / "config.json").write_text(json.dumps({
         "classes": classes, "imgsz": size, "pad": float(pkg.get("crop_pad", cfg["crop_pad"])),
         "preprocessing": {"resize": "letterbox", "pad_value": 114, "channels": "RGB", "mean": MEAN, "std": STD,

@@ -18,6 +18,7 @@ import csv
 import hashlib
 import json
 import os
+import sys
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -196,7 +197,14 @@ def main():
     else:
         r = health(ws)
     print(json.dumps(r, indent=1))
+    # exit code 0 only for a complete, checked result (vision_platform/exit_codes.py); create / restore raise -> 1
+    from .exit_codes import FAILED, OK
+    if a.cmd == "verify":
+        return OK if r["ok"] else FAILED
+    if a.cmd == "health":
+        return FAILED if any(i.get("level") == "error" for i in r) else OK
+    return OK
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -8,6 +8,7 @@ import numpy as np
 from flask import Blueprint, Response, current_app, request, send_file
 
 from ..inspection_engine.config import engine_for_variant
+from ..services import inspection_report
 
 from .util import ApiError, body, ok, req, safe_day, safe_id, upload_files
 
@@ -97,7 +98,7 @@ def _packets_view(p, st):
     for x in (rev or {}).get("packets", []):
         pt = p.catalog.packet_type_by_class(x["class_name"]) or {}
         packets.append({"slot": x["slot"], "name": pt.get("name") or x["class_name"], "class_name": x["class_name"],
-                        "qty": x.get("expected_qty", 1),
+                        "qty": x.get("expected_qty", 1), "optional": x.get("required") is False,
                         "hidden_after_placement": (placement.get(x["class_name"]) or {}).get("mode") ==
                         "hidden_after_placement"})
     return packets
@@ -137,6 +138,57 @@ def inspection_resolve():
     """The configuration the operator's inspection of a variant runs - resolved, never chosen by the operator."""
     return ok(_resolved_view(P(), safe_id(request.args.get("product_id", "")),
                              safe_id(request.args.get("variant_id", ""))))
+
+
+def _profiles_view(p, pid, vid):
+    from ..inspection_engine import profiles
+    variant = f"{pid}/{vid}"
+    dep, _ = p.inspection.deployed_for(pid, vid)
+    act = profiles.active(p.cfg, p.ws.root, variant, dep and dep["id"])
+    out = []
+    for x in profiles.list_profiles(p.cfg, variant):
+        try:
+            m = p.models.get_model(x["model_id"])
+            model = {"id": m["id"], "name": m["name"], "version": m["version"], "status": m["status"]}
+        except Exception:
+            model = {"id": x["model_id"], "missing": True}
+        out.append({"id": x["id"], "label": x.get("label") or x["id"], "model": model,
+                    "classifier": x.get("classifier"), "note": x.get("note", "")})
+    return {"profiles": out, "active": act and act["id"], "deployed_model_id": dep and dep["id"]}
+
+
+@bp.get("/inspection/profiles")
+def inspection_profiles():
+    """Detector + classifier pairs this variant may run (inspection page dropdown) and the active one."""
+    return ok(_profiles_view(P(), safe_id(request.args.get("product_id", "")),
+                             safe_id(request.args.get("variant_id", ""))))
+
+
+@bp.post("/inspection/profiles/select")
+def inspection_profile_select():
+    """Choose a profile: deploys its model to the variant (validated + audited) and its classifier; closes an open
+    live session so the next start loads the new pair. Refused while the camera / a cycle is running."""
+    from ..inspection_engine import profiles
+    from ..storage import current_user, now_iso
+    d = body()
+    pid, vid = safe_id(req(d, "product_id")), safe_id(req(d, "variant_id"))
+    p = P()
+    prof = next((x for x in profiles.list_profiles(p.cfg, f"{pid}/{vid}") if x["id"] == d.get("profile_id")), None)
+    if prof is None:
+        raise ApiError("unknown profile for this product")
+    s = L().session
+    if s is not None and getattr(s, "source_running", False):
+        raise ApiError("stop the camera before switching the model", status=409, code="conflict")
+    reason = f"inspection page: profile '{prof.get('label') or prof['id']}'"
+    dep, _ = p.inspection.deployed_for(pid, vid)
+    if not dep or dep["id"] != prof["model_id"]:
+        p.inspection.deploy(prof["model_id"], pid, vid, reason)
+    profiles.set_active(p.ws.root, f"{pid}/{vid}", prof, current_user(), now_iso(), reason)
+    p.ws.audit("inspection.profile", prof["id"], product=f"{pid}/{vid}", model=prof["model_id"],
+               classifier=prof.get("classifier"))
+    if s is not None:
+        L().close()
+    return ok(_profiles_view(p, pid, vid))
 
 
 @bp.get("/inspection/variants")
@@ -508,12 +560,82 @@ def rtc_state():
     return ok(L().rtc.state())
 
 
+@bp.get("/live/transport")
+def live_transport():
+    return ok(L().transport())
+
+
+@bp.post("/live/browser-camera/start")
+def live_browser_camera_start():
+    from .live import CameraBusy
+    try:
+        return ok(L().browser_camera_start())
+    except CameraBusy as e:
+        raise ApiError(str(e), status=409, code="camera_busy")
+    except RuntimeError as e:
+        raise ApiError(str(e), status=409, code="conflict")
+
+
+@bp.post("/live/frame")
+def live_frame():
+    """Body: one JPEG of the browser camera (local mode). 204 - the verdict comes from /api/live/state as always."""
+    data = request.get_data(cache=False)
+    if not data or len(data) > 20 * 2 ** 20:
+        raise ApiError("expected one JPEG camera frame")
+    try:
+        L().browser_frame(data)
+    except RuntimeError as e:
+        raise ApiError(str(e), status=409, code="conflict")
+    except ValueError as e:
+        raise ApiError(str(e))
+    return Response(status=204)
+
+
 @bp.get("/live/stream")
 def live_stream():
     if L().session is None:
         raise ApiError("no live session", status=409, code="conflict")
     return Response(L().stream(), mimetype="multipart/x-mixed-replace; boundary=frame",
                     headers={"Cache-Control": "no-store"})
+
+
+# ==================================================================== inspection history + its reports
+def _history_filters():
+    a = request.args
+    f = {"date_from": safe_day(a["from"]) if a.get("from") else None, "date_to": safe_day(a["to"]) if a.get("to") else None,
+         "product_id": safe_id(a["product_id"]) if a.get("product_id") else None,
+         "variant_id": safe_id(a["variant_id"]) if a.get("variant_id") else None,
+         "result": req(a, "result", required=False, default=None, choices={"PASS", "FAIL", "OTHER"}) if a.get("result") else None}
+    if f["date_from"] and f["date_to"] and f["date_from"] > f["date_to"]:
+        raise ApiError("the start date is after the end date", code="invalid_field")
+    return f
+
+
+@bp.get("/history")
+def history():
+    """Every inspection of the period (all engines), newest first. summary and packets cover all of them."""
+    rows = inspection_report.collect(P(), **_history_filters())
+    lim = req(request.args, "limit", int, False, 500, lo=1, hi=5000)
+    return ok({"summary": inspection_report.summary(rows), "total": len(rows), "packets": inspection_report.packet_names(rows),
+               "rows": rows[::-1][:lim]})
+
+
+@bp.get("/history/export")
+def history_export():
+    """The period's report, as shown on Logs & Reports: format=xlsx (formatted report) or csv (one plain table)."""
+    fmt = req(request.args, "format", required=False, default="xlsx", choices={"xlsx", "csv"})
+    f = _history_filters()
+    rows = inspection_report.collect(P(), **f)
+    product = P().catalog.get_product(f["product_id"])["name"] if f["product_id"] else None
+    a, b = f["date_from"] or (rows[0]["date"] if rows else "all"), f["date_to"] or (rows[-1]["date"] if rows else "all")
+    tag = "_".join(x for x in ("Inspection_Report", product, a if a == b else f"{a}_to_{b}", f["result"]) if x)
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", tag)
+    if fmt == "csv":
+        return Response(inspection_report.csv_bytes(rows), mimetype="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+    return Response(inspection_report.xlsx_bytes(rows, f["date_from"], f["date_to"], product, f["result"]),
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.xlsx"'})
 
 
 # ==================================================================== records

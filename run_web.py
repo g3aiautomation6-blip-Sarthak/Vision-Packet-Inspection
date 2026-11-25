@@ -14,6 +14,8 @@ import webbrowser
 
 from werkzeug.serving import make_server
 
+from vision_platform.exit_codes import ALREADY_RUNNING, CONFIG_INVALID, OK
+
 
 def already_running(port, host="127.0.0.1"):
     """True when something already accepts connections on the port (Windows lets a second server bind the same port
@@ -34,9 +36,14 @@ def main(argv=None):
         print(f"Vision Platform is already running: {url}", flush=True)   # port on Windows and fight the first one
         if not a.no_browser:
             webbrowser.open(url)
-        return 0
+        return ALREADY_RUNNING                          # this process started nothing: never 0 (exit_codes.py)
+    from vision_platform.config import ConfigError
     from vision_platform.web import create_app, shutdown, start_run_driver
-    app = create_app()
+    try:
+        app = create_app()
+    except ConfigError as e:
+        print(f"CONFIGURATION ERROR: {e}", flush=True)
+        return CONFIG_INVALID
     start_run_driver(app)                                  # runs advance without an open browser
     srv = make_server("127.0.0.1", a.port, app, threaded=True)
     print(f"Vision Platform web UI: {url}   (workspace {app.config['VP_PLATFORM'].ws.root})", flush=True)
@@ -50,7 +57,7 @@ def main(argv=None):
         print("stopping…", flush=True)
         shutdown(app)
         srv.server_close()
-    return 0
+    return OK                                           # served until a clean stop (Ctrl+C)
 
 
 if __name__ == "__main__":
