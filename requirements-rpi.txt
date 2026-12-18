@@ -1,0 +1,27 @@
+# Vision Platform on a Raspberry Pi 5 (64-bit Raspberry Pi OS, Bookworm or newer, aarch64). CPU only.
+# Installed by tools/rpi/setup_rpi.sh into a venv that also sees the system packages (picamera2 comes from apt).
+# Same libraries as requirements.txt; torch / torchvision come from PyPI (their aarch64 wheels are CPU builds).
+
+Flask==3.0.3
+Werkzeug==3.1.8
+PyYAML==6.0.1
+psutil==7.2.2
+openpyxl==3.1.5
+XlsxWriter==3.2.0
+requests==2.34.2
+
+aiortc==1.15.0
+av==17.1.0
+
+numpy==2.4.6
+scipy==1.17.1
+opencv-python==5.0.0.93
+pillow==12.3.0
+torch==2.7.1
+torchvision==0.22.1
+ultralytics==8.4.128
+lap==0.5.13
+openvino==2026.4.1
+onnx==1.22.0
+onnxslim==0.1.98
+onnxruntime==1.29.0

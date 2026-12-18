@@ -62,9 +62,13 @@ class LiveHub:
         mode = str((self.p.cfg.get("live") or {}).get("transport", "auto")).lower()
         mode = mode if mode in ("auto", "webrtc", "local") else "auto"
         net = network_status()
-        use = "local" if mode == "local" or (mode == "auto" and not net["possible"]) else "webrtc"
+        from .. import camera
+        camera_source = camera.live_camera_source()      # station: this backend opens the camera (Raspberry Pi)
+        use = ("local" if mode == "local" or (mode == "auto" and (not net["possible"] or camera_source == "station"))
+               else "webrtc")
         return {"configured": mode, "use": use, "webrtc": net,
-                "camera_index": int((self.p.cfg.get("camera") or {}).get("default_index", 0))}
+                "camera_index": int((self.p.cfg.get("camera") or {}).get("default_index", 0)),
+                "camera_source": camera_source}
 
     # ================================================================ camera ownership
     def claim(self, who):

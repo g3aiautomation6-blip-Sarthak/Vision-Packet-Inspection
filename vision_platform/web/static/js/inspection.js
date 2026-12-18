@@ -200,7 +200,9 @@ function renderSource() {
   mount("#op-source", html`<div class="op-seg" role="tablist">
       <button class="${SOURCE === "camera" ? "on" : ""}" data-src="camera" ${busy ? "disabled" : ""}>${icon("camera")} Live camera</button>
       <button class="${SOURCE === "video" ? "on" : ""}" data-src="video" ${busy ? "disabled" : ""}>${icon("video")} Test video</button></div>
-    <div class="mt-s">${SOURCE === "camera" ? raw(cameras.length > 1
+    <div class="mt-s">${SOURCE === "camera" ? raw(TR?.camera_source === "station"
+      ? `<div class="small muted">Station camera ${esc(TR.camera_index ?? 0)} — opened by this device (no browser camera permission needed).</div>`
+      : cameras.length > 1
       ? `<label class="field"><span>Camera</span><select id="op-cam" ${busy ? "disabled" : ""}>${cameras.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === cameraId ? "selected" : ""}>${esc(d.label || "Camera " + (i + 1))}</option>`).join("")}</select></label>`
       : `<div class="small muted">${cameras.length === 1 && cameras[0].label ? esc(cameras[0].label) : cameras.length ? "Camera found" : "The browser will ask for camera access when you press Start."}</div>`)
     : raw(`<label class="field"><span>Recorded video</span><select id="op-vid" ${busy ? "disabled" : ""}><option value="">— choose —</option>${vids.map((v) => `<option value="${esc(v.id)}" ${videoChoice?.type === "recorded" && videoChoice.id === v.id ? "selected" : ""}>${esc(v.original_name)}</option>`).join("")}</select></label>
@@ -223,6 +225,8 @@ function renderSource() {
   } });
 }
 let VIDEOS = [];
+// who opens the live camera (browser / station) is known before Start, so the input panel says it
+api.get("/api/live/transport").then((t) => { if (!TR) TR = t; if (SOURCE === "camera") renderSource(); }).catch(() => {});
 api.get("/api/datasets/videos").then((v) => { VIDEOS = v || []; if (SOURCE === "video") renderSource(); }).catch(() => {});
 
 async function listCameras() {
@@ -380,6 +384,9 @@ function stopFrameLoop() {
 async function connectLocal(why = "", cameraIndex = null) {
   TRANSPORT = "local";
   const seq0 = LIVE?.frame_seq ?? 0;
+  // station camera (Linux / Raspberry Pi: camera.source): the backend opens the camera - the Pi camera module is not
+  // visible to the browser, and the page then needs no camera permission at all
+  if (SOURCE === "camera" && cameraIndex === null && TR?.camera_source === "station") cameraIndex = TR.camera_index ?? 0;
   const browserCam = SOURCE === "camera" && cameraIndex === null;
   if (browserCam) {
     const track = await openBrowserCamera();

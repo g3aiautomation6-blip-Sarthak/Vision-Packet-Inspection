@@ -21,6 +21,8 @@ class Platform:
         self.ws = Workspace(self.cfg.workspace)
         from .settings import apply_overrides
         self.settings_problems = apply_overrides(self.cfg, self.ws.root)
+        from . import camera                                      # station camera backend (Windows / Raspberry Pi)
+        camera.configure(self.cfg.get("camera"))
         self.catalog = CatalogService(self.ws)
         from .services import catalog as _catalog                # configured cycle duration of new recipes
         afs = int((self.cfg.get("cycle") or {}).get("default_auto_finish_s", _catalog.DEFAULT_RULES["auto_finish_s"]))

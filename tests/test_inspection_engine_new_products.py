@@ -138,7 +138,10 @@ def test_frozen_product_settings_unchanged():
     for k in ("variants", "variant_settings", "default_engine", "new_product_settings"):
         now.pop(k)
     now.pop("profiles", None)          # model + classifier choices (inspection page dropdown), not detection settings
-    assert now == json.loads(FROZEN_FILE.read_text(encoding="utf-8"))
+    now.pop("box", None)               # cycle-to-cycle flow (2026-11-27: automatic next cycle on request), not detection
+    frozen = json.loads(FROZEN_FILE.read_text(encoding="utf-8"))
+    frozen.pop("box", None)
+    assert now == frozen
 
 
 def test_added_product_runs_seen_detection_through_the_live_session(tmp_path):

@@ -150,7 +150,8 @@ def bench_live_video(p, model, video, expected, rules, seconds=None):
 def bench_camera(index, seconds=5):
     import cv2
     t0 = time.perf_counter()
-    cap = cv2.VideoCapture(index, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(index)
+    from .camera import open_capture
+    cap = open_capture(index)[0]
     open_s = time.perf_counter() - t0
     if not cap.isOpened():
         return {"index": index, "available": False, "message": "camera could not be opened"}

@@ -55,7 +55,8 @@ DEFAULTS = {
                                    "yolo11s": "assets/base_weights/yolo11s.pt"}, "epochs": 50,
                  "imgsz": 640, "batch": 8, "patience": 15, "cpu_threads": 0, "low_priority": True,
                  "min_free_gb": 2.0},
-    "camera": {"default_index": 0, "width": 1280, "height": 720},   # backend (OpenCV) camera: requested size
+    "camera": {"default_index": 0, "width": 1280, "height": 720,     # backend (OpenCV) camera: requested size
+               "backend": "auto", "source": "auto"},                   # station camera backend / live camera owner (camera.py)
     # Augment & Train (services/augment.py): defaults; each product variant can store its own (Training page)
     # target_variants: generated variants per run (derived per image from the training originals, CPU-friendly);
     # multiplier: maximum variants of one original; default_epochs: epochs of a new Augment & Train run

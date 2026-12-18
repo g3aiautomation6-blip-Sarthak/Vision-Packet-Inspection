@@ -238,8 +238,9 @@ inspection_engine:                     # inspection engine v2 (vision_platform/i
           threads: 2
           device: cpu
   box:
-    clear_s: 2.0                       # placement area clear this long after a cycle ...
-    require_operator_confirmation: true   # ... plus the operator's "Box removed" (camera cannot see hidden packets)
+    clear_s: 2.0                       # placement area clear this long after a cycle = finished box removed
+    require_operator_confirmation: false  # continuous production (2026-11-27): no "Box removed" click
+    auto_next_cycle: true              # area clear -> the next cycle starts automatically (no "Next cycle" click)
 
 annotation:                            # dataset annotation rules (never used by live inspection / PASS-FAIL)
   held_not_allowed:                    # "product/variant": classes that must not be boxed with "in hand" (key G)
@@ -247,6 +248,9 @@ annotation:                            # dataset annotation rules (never used by
 
 camera:
   default_index: 0
+  backend: auto        # auto | dshow | v4l2 | picamera2  (auto: Windows DirectShow; Linux the Raspberry Pi camera
+                       # module through picamera2 when connected, else a USB camera through V4L2) - camera.py
+  source: auto         # who opens the LIVE camera: auto | browser | station  (auto: Windows browser, Linux / Pi station)
 
 live:
   uncertain_margin: 0.15               # detections within this margin below a recipe's min confidence are UNCERTAIN

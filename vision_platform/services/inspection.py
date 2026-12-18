@@ -839,20 +839,23 @@ BLACK_MEAN = 3.0          # mean grey level (0-255) below which a camera frame i
 
 
 def _open_camera(idx, width, height, attempts=3, settle_s=2.0):
-    """A USB camera through DirectShow at the requested size. A camera that another program still holds (a browser tab
-    that just released it, Teams, the Camera app) or a closed privacy shutter delivers only BLACK frames, slowly: that
-    is retried (the other program needs a moment to let go) and then refused with the reason - never a blank stream."""
-    import cv2
-    name = f"camera {idx}"
+    """The station camera at the requested size (vision_platform/camera.py: DirectShow on Windows, V4L2 or the
+    Raspberry Pi camera module on Linux). A camera that another program still holds (a browser tab that just released
+    it, Teams, the Camera app) or a closed privacy shutter delivers only BLACK frames, slowly: that is retried (the
+    other program needs a moment to let go) and then refused with the reason - never a blank stream."""
+    from .. import camera
+    name, backend = f"camera {idx}", camera.backend_for(idx)
+    if backend in ("picamera2", "rpicam"):
+        settle_s = max(settle_s, 3.0)                 # libcamera's auto exposure needs a moment after start
     for attempt in range(attempts):
-        cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(idx)
+        try:
+            cap, backend = camera.open_capture(idx, width, height)
+        except Exception as e:  # noqa: BLE001 - picamera2 / libcamera errors arrive as exceptions
+            raise InspectionUnavailable(f"cannot open {name} ({backend}: {e}) - {camera.help_text(backend)}")
         if not cap.isOpened():
             cap.release()
-            raise InspectionUnavailable(f"cannot open {name}")
-        if width and height:                         # DirectShow opens at 640x480 unless asked: same picture as the
-            cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))   # browser camera
-            cap.set(cv2.CAP_PROP_FRAME_WIDTH, int(width))
-            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, int(height))
+            raise InspectionUnavailable(f"cannot open {name} ({backend}) - {camera.help_text(backend)}")
+        name = f"camera {idx} ({backend})"
         end, got = time.monotonic() + settle_s, False  # the first frames may be dark while the exposure settles
         while time.monotonic() < end:
             ok, frame = cap.read()
@@ -860,12 +863,13 @@ def _open_camera(idx, width, height, attempts=3, settle_s=2.0):
                 got = True
                 if float(frame.mean()) > BLACK_MEAN:
                     return cap, name, frame, 0
+        why = cap.last_error() if hasattr(cap, "last_error") else ""   # rpicam-vid's own message
         cap.release()
         if not got:
-            raise InspectionUnavailable(f"{name} delivers no frames")
+            raise InspectionUnavailable(f"{name} delivers no frames{f' ({why})' if why else ''} - "
+                                        f"{camera.help_text(backend)}")
         time.sleep(1.0)                               # held by another program: give it time to release the camera
-    raise InspectionUnavailable(f"{name} delivers only black frames - it is in use by another program (another "
-                                "browser tab, Teams, the Camera app) or its privacy shutter is closed")
+    raise InspectionUnavailable(f"{name} delivers only black frames - {camera.help_text(backend)}")
 
 
 class FrameRecorder:

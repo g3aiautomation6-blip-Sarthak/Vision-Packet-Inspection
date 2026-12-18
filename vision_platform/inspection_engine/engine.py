@@ -292,6 +292,9 @@ class InspectionEngine:
                 elif changed == C.READY_FOR_NEXT_CYCLE:
                     self._emit("box.empty", t)
                     self._box_cleared(t)
+                    if self.running and self.cfg["box"].get("auto_next_cycle"):
+                        self._new_cycle(t)            # continuous production: the next box is inspected at once
+                        self._emit("cycle.auto_started", t, {"after": "placement area clear"})
                 elif changed == C.BOX_PRESENT:
                     self._emit("box.present", t)
                 return []
@@ -419,6 +422,7 @@ class InspectionEngine:
                 "indicators": self.indicators(),
                 "box_state": self.cycle.box_state,
                 "box_confirmed": self.cycle.operator_confirmed,
+                "auto_next_cycle": bool(self.cfg["box"].get("auto_next_cycle")),
                 "can_start_next": self.cycle.can_start_next(),
                 "tracks": [self._track_row(tr) for tr in self.tracking.active()],
                 "events": self.recent[-15:],

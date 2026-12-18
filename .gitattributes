@@ -4,3 +4,6 @@
 *.onnx binary
 *.bin binary
 workspace/models/**/*_openvino_model/* -text
+
+# shell scripts run on the Raspberry Pi: always LF
+*.sh text eol=lf

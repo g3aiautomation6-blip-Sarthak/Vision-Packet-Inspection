@@ -46,7 +46,8 @@ DEFAULTS = {
                                  "checkpoint": None, "threads": 2, "device": None},
         "geometry": "advisory"},         # OpenCV shape / colour evidence: never decides
     "box": {"clear_s": 2.0,              # no packet visible for this long after completion = placement area clear
-            "require_operator_confirmation": True},   # the camera cannot tell "box removed" from "packets hidden"
+            "require_operator_confirmation": True,    # the camera cannot tell "box removed" from "packets hidden"
+            "auto_next_cycle": False},   # continuous production: area seen clear -> the next cycle starts by itself
     "size_checks": {},                   # class: {"max_long_frac", "label"} - physical length limit (size_check.py)
     "auto_complete_s": 3.0,              # all required packets confirmed + nothing unresolved this long -> close
     "auto_complete_optional_s": 5.0,     # the same while an optional packet is not there yet: time to place it last

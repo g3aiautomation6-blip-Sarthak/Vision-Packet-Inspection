@@ -52,7 +52,7 @@ export function consoleModel(live, { camLive, connecting, canRun, needVideo }) {
   const done = c?.status === "CYCLE_COMPLETED", running = c?.status === "CYCLE_IN_PROGRESS" && e?.running && camLive;
   if (done) {
     const ready = e.box_state === "READY_FOR_NEXT_CYCLE";
-    const step = !camLive ? "start" : ready ? "next" : e.box_confirmed ? "wait" : "box";
+    const step = !camLive ? "start" : e.auto_next_cycle ? "auto" : ready ? "next" : e.box_confirmed ? "wait" : "box";
     return { mode: "done", result: c.result, c, step, box: e.box_state, canNext: ready };
   }
   if (running) return { mode: "running", c };
@@ -98,9 +98,10 @@ export function renderConsole(m) {
   else if (m.mode === "done" && m.step === "start") main = `<button class="btn btn-primary btn-xl" id="op-start">${icon("play").__raw} Start next</button>`;
   else if (m.mode === "done" && m.step === "box") main = `<button class="btn btn-primary btn-xl" id="op-box">Box removed</button>${stop}`;
   else if (m.mode === "done" && m.step === "wait") main = `<button class="btn btn-xl" disabled>Waiting for a clear view…</button>${stop}`;
+  else if (m.mode === "done" && m.step === "auto") main = stop;
   else if (m.mode === "done" && m.step === "next") main = `<button class="btn btn-primary btn-xl" id="op-next">Next cycle</button>${stop}`;
   else main = stop;
-  const stepTxt = m.mode !== "done" ? "" : { box: "Take the finished box away, then confirm.", wait: "Clear the view so the camera can see the area is empty.", next: "Ready for the next box.", start: "" }[m.step];
+  const stepTxt = m.mode !== "done" ? "" : { auto: "Take the finished box away — the next cycle starts automatically when the area is clear.", box: "Take the finished box away, then confirm.", wait: "Clear the view so the camera can see the area is empty.", next: "Ready for the next box.", start: "" }[m.step];
   mount("#op-run", `<div class="op-console">${head}<div class="op-actions">${main}</div>
     ${stepTxt ? `<div class="small muted">${stepTxt}</div>` : ""}<div id="op-msg"></div></div>`);
 }
